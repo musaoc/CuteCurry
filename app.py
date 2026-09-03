@@ -358,6 +358,8 @@ with tab_play:
                     with st.expander("🔍 Inspect Intermediate Contract (Z_Q JSON)", expanded=False):
                         st.json(contract.model_dump())
                         st.markdown(f"**Target Answer Type:** `{contract.answer_type}`")
+                        if hasattr(contract, "goal") and hasattr(contract.goal, "success"):
+                            st.markdown(f"**Success Criterion (Loss Function):** *{contract.goal.success}*")
                         st.markdown(f"**Render Format:** `{contract.render_format}`")
                         st.markdown(f"**Givens:** {contract.givens}")
                         st.markdown(f"**Identified Unknowns / Traps:** {contract.unknowns}")
@@ -511,7 +513,23 @@ with tab_theory:
     
     st.divider()
     
-    st.markdown("#### **3. Active Recall Check: Assistant Context vs System Prompt**")
+    st.markdown("#### **3. Why This Generalizes: Canonical Combinator Pipelines**")
+    st.markdown(
+        """
+        | Query Domain | Typical Atoms Chosen by Model A | Canonical Combinator Pipeline |
+        | :--- | :--- | :--- |
+        | **Mathematics** | formalize, derive, substitute | `SEQ → GUARD` |
+        | **Programming** | specify, implement, test | `SEQ → FAN → GUARD` |
+        | **Decisions** | enumerate options, score sensitivities | `FAN → REDUCE` |
+        | **Causal Questions** | rival hypotheses, predictions, confounders | `FAN → GUARD → REDUCE` |
+        | **Research** | claims, evidence needs, source conflicts | `FAN → REDUCE → GUARD` |
+        | **Planning** | dependencies, constraints, failure modes | `SEQ → GUARD` |
+        """
+    )
+    
+    st.divider()
+    
+    st.markdown("#### **4. Active Recall Check: Assistant Context vs System Prompt**")
     st.info(
         """
         **Architectural Question:**

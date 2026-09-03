@@ -124,10 +124,12 @@ def compile_contract(
     client = _get_client(api_key)
     
     compiler_system_prompt = (
-        "Compile the user query into a compact reasoning contract.\n"
-        "DO NOT answer the query. DO NOT propose candidate conclusions.\n"
+        "Compile the user query into a compact reasoning contract for another model.\n\n"
+        "Do not answer the query or introduce unsupported facts.\n"
+        "Preserve the user's objective and constraints.\n"
         "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
-        "Use ONLY SEQ, FAN, REDUCE, and GUARD operations (max 5 operations).\n"
+        "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations).\n"
+        "Prefer direct execution when decomposition adds no value.\n"
         "Return strictly a valid JSON object matching the ReasoningContract schema."
     )
     
@@ -202,7 +204,8 @@ def deterministic_kernel_validate(contract: ReasoningContract) -> Tuple[bool, st
         return False, "No GUARD operation or invariant falsification checks defined in program or guards."
         
     # Check 3: Reject forbidden conclusion tokens (premature answer leak)
-    texts_to_inspect = [step.action for step in contract.program] + list(contract.guards)
+    success_text = getattr(contract.goal, "success", "") if hasattr(contract, "goal") else ""
+    texts_to_inspect = [step.action for step in contract.program] + list(contract.guards) + ([success_text] if success_text else [])
     for text in texts_to_inspect:
         lower_text = text.lower()
         for token in FORBIDDEN_CONCLUSION_TOKENS:
@@ -302,11 +305,13 @@ def execute_contract(
     client = _get_client(api_key)
     
     executor_system_prompt = (
-        "Answer the user query. A previous model supplied a proposed execution contract in assistant context.\n"
-        "Treat it as fallible guidance: use what is useful, repair what is flawed.\n"
-        "The user's query is strictly authoritative.\n"
-        "Before outputting the final answer, verify candidate logic against the contract's guards.\n"
-        "Return the answer directly."
+        "Answer the original user query.\n\n"
+        "The assistant-context reasoning contract is fallible guidance.\n"
+        "Execute it where useful and silently repair or simplify it where necessary.\n"
+        "The original user query remains authoritative.\n\n"
+        "Before answering, test the candidate result against the contract's guards.\n"
+        "Expose assumptions or uncertainty only when they materially affect the answer.\n"
+        "Return the answer, not a narration of the reasoning process."
     )
     
     # Contract serialization inside <execution_specification>
