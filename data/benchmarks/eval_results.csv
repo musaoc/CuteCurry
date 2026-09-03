@@ -1,0 +1,262 @@
+timestamp,benchmark,problem_id,question_preview,ground_truth,vanilla_choice,vanilla_correct,twostage_choice,twostage_correct,vanilla_latency,twostage_latency,vanilla_tokens,twostage_tokens,kernel_attempts,compiler_steps,vanilla_raw,twostage_raw,vanilla_full_answer,stage_b_full_answer,question,vanilla_status,twostage_status,stage_a_contract_json,kernel_status,vanilla_latency_sec,twostage_latency_sec,vanilla_total_tokens,twostage_total_tokens,vanilla_error,twostage_error
+2026-09-04 04:08:59,ARC-Challenge,Mercury_7175875,An astronomer observes that a planet rotates faster after a meteorite impact. Wh...,C,C,True,Unparsed,False,2.194,11.717,227.0,938.0,2,0,C,,C,,An astronomer observes that a planet rotates faster after a meteorite impact. Wh...,PASS,FAIL,,,,,,,,
+2026-09-04 04:09:19,ARC-Challenge,Mercury_SC_409171,A group of engineers wanted to know how different building designs would respond...,B,B,True,B,True,3.179,11.563,205.0,1536.0,1,0,B,B,B,B,A group of engineers wanted to know how different building designs would respond...,PASS,PASS,,,,,,,,
+2026-09-04 04:09:50,ARC-Challenge,Mercury_SC_408547,The end result in the process of photosynthesis is the production of sugar and o...,C,C,True,C,True,15.944,10.303,227.0,1356.0,1,0,C,C,C,C,The end result in the process of photosynthesis is the production of sugar and o...,PASS,PASS,,,,,,,,
+2026-09-04 04:10:10,ARC-Challenge,Mercury_407327,A physicist wants to determine the speed a car must reach to jump over a ramp. T...,D,Unparsed,False,D,True,4.076,10.882,0.0,1673.0,1,0,,D,,D,A physicist wants to determine the speed a car must reach to jump over a ramp. T...,FAIL,PASS,,,,,,,,
+2026-09-04 04:18:32,logical_deduction_three_objects,logical_deduction_three_objects_0,,A,A,,A,,,,,,1,0,,,"To find the correct option, let's determine the order of the birds from left to right based on the given statements:
+
+1. ""The falcon is to the right of the blue jay"" means the order could be: Blue Jay ... Falcon.
+2. ""The blue jay is to the right of the quail"" means the quail is to the left of the blue jay: Quail ... Blue Jay.
+
+Combining these clues, the complete order from left to right is:
+**Quail, Blue Jay, Falcon**
+
+Now, let's look at the positions from left to right:
+- First from the left: Quail
+- Second from the left: Blue Jay
+- Third from the left: Falcon
+
+Therefore, option (A) is correct.
+
+(A)","Based on the given statements:
+1. The falcon is to the right of the blue jay.
+2. The blue jay is to the right of the quail.
+
+Combining these, the left-to-right order from left to right is: Quail, Blue Jay, Falcon. 
+
+Therefore, the blue jay is the second from the left.
+
+(A) The blue jay is the second from the left","The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a blue jay, a quail, and a falcon. The falcon is to the right of the blue jay. The blue jay is to the right of the quail.
+Options:
+(A) The blue jay is the second from the left
+(B) The quail is the second from the left
+(C) The falcon is the second from the left
+
+Provide the exact correct option or answer directly.",PASS,PASS,"{
+  ""goal"": {
+    ""answer_type"": ""decision"",
+    ""success"": ""Identify the correct option regarding the position of the birds from left to right.""
+  },
+  ""givens"": [
+    ""Three birds on a branch: blue jay, quail, and falcon."",
+    ""The falcon is to the right of the blue jay."",
+    ""The blue jay is to the right of the quail.""
+  ],
+  ""unknowns"": [
+    ""The exact left-to-right spatial ordering of all three birds.""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Establish the relative spatial order of the quail, blue jay, and falcon from left to right based on the given directional statements.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify consistency of the derived sequence against all spatial constraints.""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Map the determined sequence to the given options to select the correct choice.""
+    }
+  ],
+  ""guards"": [
+    ""The leftmost bird must be the quail, the middle bird the blue jay, and the rightmost bird the falcon.""
+  ],
+  ""render"": ""Option letter and statement.""
+}",PASS,1.857,4.207,290,1230,,
+2026-09-04 04:18:39,logical_deduction_three_objects,logical_deduction_three_objects_1,,B,B,,B,,,,,,1,0,,,"Based on the given statements:
+1. The motorcycle is newer than the limousine (Limousine < Motorcycle).
+2. The convertible is newer than the motorcycle (Motorcycle < Convertible).
+
+Combining these, the order from oldest to newest is: Limousine -> Motorcycle -> Convertible.
+
+Therefore, the limousine is the oldest.
+
+(B) The limousine is the oldest",(B) The limousine is the oldest,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are three vehicles: a motorcyle, a limousine, and a convertible. The motorcyle is newer than the limousine. The convertible is newer than the motorcyle.
+Options:
+(A) The motorcyle is the oldest
+(B) The limousine is the oldest
+(C) The convertible is the oldest
+
+Provide the exact correct option or answer directly.",PASS,PASS,"{
+  ""goal"": {
+    ""answer_type"": ""decision"",
+    ""success"": ""Determine which vehicle is the oldest among the motorcycle, limousine, and convertible based on their relative ages.""
+  },
+  ""givens"": [
+    ""Three vehicles: a motorcycle, a limousine, and a convertible"",
+    ""The motorcycle is newer than the limousine"",
+    ""The convertible is newer than the motorcycle""
+  ],
+  ""unknowns"": [
+    ""The absolute ages of each vehicle"",
+    ""The exact chronological ordering of all three vehicles""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Establish the pairwise age relationship between the limousine and the motorcycle.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Establish the pairwise age relationship between the motorcycle and the convertible.""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Combine the pairwise relationships into a complete linear age sequence from oldest to newest.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify that the selected option matches the vehicle at the oldest end of the sequence.""
+    }
+  ],
+  ""guards"": [
+    ""The oldest vehicle must be older than both of the other two vehicles.""
+  ],
+  ""render"": ""The exact correct option letter and statement.""
+}",PASS,1.114,3.644,195,1175,,
+2026-09-04 04:18:47,logical_deduction_three_objects,logical_deduction_three_objects_2,,C,C,,C,,,,,,1,0,,,"To determine the correct option, let's analyze the positions of the three books on the shelf:
+
+1. There are three positions from left to right: Leftmost (1st), Second from the left (2nd), and Rightmost (3rd).
+2. ""The orange book is the leftmost"" places the orange book in the 1st position.
+3. ""The blue book is the rightmost"" places the blue book in the 3rd position.
+4. By elimination, the remaining book—the red book—must occupy the remaining space, which is the 2nd position (second from the left).
+
+Therefore, the correct option is (C).","Based on the given statements:
+1. The orange book is the leftmost (first from the left).
+2. The blue book is the rightmost (third from the left).
+3. Therefore, the red book must occupy the remaining middle position (the second from the left).
+
+(C) The red book is the second from the left","The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a blue book, an orange book, and a red book. The blue book is the rightmost. The orange book is the leftmost.
+Options:
+(A) The blue book is the second from the left
+(B) The orange book is the second from the left
+(C) The red book is the second from the left
+
+Provide the exact correct option or answer directly.",PASS,PASS,"{
+  ""goal"": {
+    ""answer_type"": ""decision"",
+    ""success"": ""Identify the correct option representing the relative position of the books on the shelf.""
+  },
+  ""givens"": [
+    ""Three books on a shelf: blue, orange, red"",
+    ""Blue book is the rightmost"",
+    ""Orange book is the leftmost""
+  ],
+  ""unknowns"": [
+    ""Position of the red book""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Determine the full ordered arrangement of the three positions from left to right using given extremes.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify that all three books are uniquely assigned to the three available positions.""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Match the derived arrangement to the given options (A), (B), and (C).""
+    }
+  ],
+  ""guards"": [
+    ""The leftmost position must be occupied by the orange book."",
+    ""The rightmost position must be occupied by the blue book.""
+  ],
+  ""render"": ""The exact option letter corresponding to the correct statement.""
+}",PASS,1.824,3.983,265,1182,,
+2026-09-04 04:18:55,logical_deduction_three_objects,logical_deduction_three_objects_3,,B,B,,B,,,,,,1,0,,,(B) The blue jay is the rightmost,"Based on the given statements:
+1. The robin is to the right of the crow (Crow -> Robin).
+2. The robin is to the left of the blue jay (Robin -> Blue Jay).
+
+Combining these clues, the full order from left to right is: 
+Crow, Robin, Blue Jay.
+
+Therefore, the blue jay is the rightmost.
+
+(B) The blue jay is the rightmost","The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a robin, a blue jay, and a crow. The robin is to the right of the crow. The robin is to the left of the blue jay.
+Options:
+(A) The robin is the rightmost
+(B) The blue jay is the rightmost
+(C) The crow is the rightmost
+
+Provide the exact correct option or answer directly.",PASS,PASS,"{
+  ""goal"": {
+    ""answer_type"": ""decision"",
+    ""success"": ""Identify the rightmost bird among the robin, blue jay, and crow based on the spatial constraints.""
+  },
+  ""givens"": [
+    ""There are three birds on a branch: a robin, a blue jay, and a crow."",
+    ""The robin is to the right of the crow."",
+    ""The robin is to the left of the blue jay.""
+  ],
+  ""unknowns"": [
+    ""The exact linear spatial order of all three birds.""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Determine relative position of crow and robin from the statement that the robin is to the right of the crow.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Determine relative position of robin and blue jay from the statement that the robin is to the left of the blue jay.""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Combine the relative positions to establish the full left-to-right sequence of the three birds.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify that all statements are satisfied by the derived sequence and select the rightmost bird.""
+    }
+  ],
+  ""guards"": [
+    ""The derived order must maintain the crow to the left of the robin and the robin to the left of the blue jay.""
+  ],
+  ""render"": ""Option (B)""
+}",PASS,1.411,4.033,130,1320,,
+2026-09-04 04:19:04,logical_deduction_three_objects,logical_deduction_three_objects_4,,B,B,,B,,,,,,1,0,,,(B) The red book is the rightmost,(B) The red book is the rightmost,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a green book, a red book, and a blue book. The red book is the rightmost. The blue book is to the right of the green book.
+Options:
+(A) The green book is the rightmost
+(B) The red book is the rightmost
+(C) The blue book is the rightmost
+
+Provide the exact correct option or answer directly.",PASS,PASS,"{
+  ""goal"": {
+    ""answer_type"": ""decision"",
+    ""success"": ""Identify the correct option among (A), (B), and (C) matching the relative positions of the green, red, and blue books.""
+  },
+  ""givens"": [
+    ""Three books on a shelf: a green book, a red book, and a blue book"",
+    ""The red book is the rightmost"",
+    ""The blue book is to the right of the green book""
+  ],
+  ""unknowns"": [
+    ""The exact linear ordering of all three books from left to right""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Determine the position of the red book based on the given constraint that it is the rightmost.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Place the remaining green and blue books using the constraint that the blue book is to the right of the green book.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify that the derived total order (green, blue, red) satisfies all statements consistently.""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Map the derived total order to the corresponding option (A), (B), or (C).""
+    }
+  ],
+  ""guards"": [
+    ""The red book must remain in the rightmost position."",
+    ""The blue book must be strictly to the right of the green book.""
+  ],
+  ""render"": ""Option letter and text""
+}",PASS,0.911,5.444,133,1282,,

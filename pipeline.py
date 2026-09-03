@@ -56,6 +56,24 @@ def _safe_extract_tokens(response: Any) -> Dict[str, int]:
     return {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
 
+def _call_with_retry(fn, max_retries: int = 3, initial_delay: float = 4.0):
+    """
+    Executes a callable with exponential backoff on HTTP 429 / RESOURCE_EXHAUSTED.
+    Safeguards operations against Gemini Free Tier rate limits (15 RPM).
+    """
+    delay = initial_delay
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except Exception as e:
+            err_str = str(e).lower()
+            if any(k in err_str for k in ["429", "resource_exhausted", "quota", "rate limit", "too many requests"]) and attempt < max_retries:
+                time.sleep(delay)
+                delay *= 2.0
+            else:
+                raise e
+
+
 def run_vanilla(
     query: str,
     model_name: str,
@@ -84,11 +102,11 @@ def run_vanilla(
     
     start_time = time.perf_counter()
     try:
-        response = client.models.generate_content(
+        response = _call_with_retry(lambda: client.models.generate_content(
             model=model_name,
             contents=query,
             config=config,
-        )
+        ))
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         
@@ -150,11 +168,11 @@ def compile_contract(
     )
     
     start_time = time.perf_counter()
-    response = client.models.generate_content(
+    response = _call_with_retry(lambda: client.models.generate_content(
         model=model_name,
         contents=prompt_content,
         config=config,
-    )
+    ))
     latency = round(time.perf_counter() - start_time, 3)
     tokens = _safe_extract_tokens(response)
     
@@ -341,11 +359,11 @@ def execute_contract(
     
     start_time = time.perf_counter()
     try:
-        response = client.models.generate_content(
+        response = _call_with_retry(lambda: client.models.generate_content(
             model=model_name,
             contents=contents,
             config=config,
-        )
+        ))
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         

@@ -9,6 +9,7 @@ via a deterministic intermediate contract (Z_Q) and runtime kernel.
 """
 
 import os
+import time
 import json
 import pandas as pd
 import streamlit as st
@@ -22,6 +23,15 @@ from pipeline import (
     run_dual_pipeline,
 )
 from benchmark_data import BENCHMARK_PROBLEMS, get_benchmark_by_id
+from benchmark_loader import (
+    BBH_TASKS,
+    fetch_arc_challenge,
+    fetch_bbh_task,
+    evaluate_prediction,
+    load_cumulative_results,
+    save_cumulative_results,
+    clear_cumulative_results,
+)
 
 # Load environment variables from .env file
 load_dotenv()
@@ -233,9 +243,10 @@ st.markdown(
 # -----------------------------------------------------------------------------
 # MAIN TABS
 # -----------------------------------------------------------------------------
-tab_play, tab_bench, tab_theory = st.tabs([
+tab_play, tab_standard, tab_bench, tab_theory = st.tabs([
     "🔬 Interactive Dual Playground",
-    "📊 Deceptive Benchmark Suite",
+    "🎯 Standard Benchmarks (ARC & BBH)",
+    "🧩 Deceptive Benchmark Suite (Custom)",
     "📐 Theoretical Foundations & Architecture",
 ])
 
@@ -371,10 +382,355 @@ with tab_play:
                     st.error(f"Stage A Compilation / Kernel Verification Failed: {stage_a.get('error')}")
 
 # =============================================================================
-# TAB 2: DECEPTIVE BENCHMARK SUITE
+# TAB 2: STANDARD BENCHMARKS (ARC-CHALLENGE & BBH)
+# =============================================================================
+with tab_standard:
+    st.markdown("### **Standard Reasoning Benchmarks: ARC-Challenge & BIG-Bench Hard (BBH)**")
+    st.write(
+        "Evaluate the Two-Stage Proposal–Check–Execute engine against Vanilla Gemini on "
+        "standard, peer-reviewed evaluation benchmarks without confirmation bias. "
+        "Configured with **Gemini Free Tier Quota Protection** (safe batch sizes, automatic throttling, and 429 backoff)."
+    )
+    
+    # Initialize session state for cumulative results and offsets
+    if "benchmark_offsets" not in st.session_state:
+        st.session_state["benchmark_offsets"] = {}
+        
+    cum_df = load_cumulative_results()
+    
+    # 1. Benchmark Selection & Quota Protection Controls
+    st.markdown("#### **1. Benchmark & Free-Tier Batch Configuration**")
+    col_bench_sel, col_mode_sel, col_throttle = st.columns([3, 2, 2])
+    
+    benchmark_options = {
+        "ARC-Challenge": "AI2 ARC-Challenge (Science & Deductive Reasoning)",
+        "logical_deduction_three_objects": "BBH: Logical Deduction (3 Objects)",
+        "date_understanding": "BBH: Date Understanding (Temporal Math)",
+        "boolean_expressions": "BBH: Boolean Expressions (Nested Logic)",
+        "tracking_shuffled_objects_three_objects": "BBH: Tracking Shuffled Objects (Permutations)",
+        "formal_fallacies": "BBH: Formal Fallacies (Valid vs Fallacious)",
+    }
+    
+    with col_bench_sel:
+        chosen_bench_key = st.selectbox(
+            "Select Benchmark Dataset",
+            options=list(benchmark_options.keys()),
+            format_func=lambda k: benchmark_options[k],
+            help="ARC-Challenge or official BIG-Bench Hard (BBH) tasks.",
+        )
+        
+    with col_mode_sel:
+        batch_size = st.slider(
+            "Batch Size (Safe for Free Tier)",
+            min_value=1,
+            max_value=10,
+            value=3,
+            step=1,
+            help="Default of 3-5 problems produces ~9-15 API calls, safely below the 15 RPM free tier ceiling.",
+        )
+        
+    with col_throttle:
+        cooldown_delay = st.slider(
+            "Inter-Call Throttle (seconds)",
+            min_value=0.0,
+            max_value=5.0,
+            value=2.5,
+            step=0.5,
+            help="Sleep pause between questions to stay comfortably below 15 RPM.",
+        )
+        
+    # Fetch problem pool for chosen benchmark
+    with st.spinner(f"Loading {chosen_bench_key} questions..."):
+        try:
+            if chosen_bench_key == "ARC-Challenge":
+                problem_pool = fetch_arc_challenge(limit=100, offset=0)
+            else:
+                problem_pool = fetch_bbh_task(chosen_bench_key, limit=100, offset=0)
+        except Exception as e:
+            st.error(f"Failed to fetch benchmark data: {e}")
+            problem_pool = []
+            
+    current_offset = st.session_state["benchmark_offsets"].get(chosen_bench_key, 0)
+    total_available = len(problem_pool)
+    remaining = max(0, total_available - current_offset)
+    
+    # 2. Live Example Query & Ground Truth Preview Card (Requested by User)
+    st.markdown("#### **2. Live Problem & Ground Truth Preview**")
+    if problem_pool and current_offset < total_available:
+        next_sample = problem_pool[current_offset]
+        preview_title = next_sample.get("title", f"Problem #{current_offset + 1}")
+        
+        with st.container():
+            st.markdown(
+                f"""
+                <div style="background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <span style="font-weight: 700; color: #58a6ff; font-size: 1.05rem;">📋 Next in Queue: {preview_title}</span>
+                        <span style="background-color: #1f6feb33; color: #58a6ff; padding: 2px 8px; border-radius: 4px; font-size: 0.85rem; border: 1px solid #1f6feb;">
+                            Index {current_offset + 1} of {total_available} (Next Batch: #{current_offset + 1} to #{min(current_offset + batch_size, total_available)})
+                        </span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+            
+            col_prev_q, col_prev_gt = st.columns([3, 2])
+            with col_prev_q:
+                st.markdown("**📨 Exact Formatted Query Sent to LLM:**")
+                st.code(next_sample["query"], language="text")
+            with col_prev_gt:
+                st.markdown("**🎯 Ground Truth & Evaluation Target:**")
+                st.markdown(f"- **Expected Ground Truth Choice:** `{next_sample['ground_truth']}`")
+                if "valid_choices" in next_sample:
+                    st.markdown(f"- **Candidate Options:** `{', '.join(next_sample['valid_choices'])}`")
+                st.markdown("- **Evaluation Metric:** Exact Option Match via Regex Extractor")
+                st.caption("Extracts option letters (A, B, C, D) or boolean states, ignoring conversational filler.")
+    else:
+        st.info(f"All {total_available} loaded questions for this benchmark have been evaluated!")
+        
+    # 3. Action Buttons
+    col_act1, col_act2, col_act3, col_act4 = st.columns([2, 2, 2, 2])
+    with col_act1:
+        run_batch_btn = st.button(
+            f"▶ Run Next Batch ({min(batch_size, remaining)} Items)",
+            type="primary",
+            use_container_width=True,
+            disabled=(remaining == 0 or not api_key),
+        )
+    with col_act2:
+        run_all_btn = st.button(
+            f"⚡ Run All Remaining ({remaining} Items)",
+            use_container_width=True,
+            disabled=(remaining == 0 or not api_key),
+            help="Runs all remaining questions with throttle pacing.",
+        )
+    with col_act3:
+        if st.button("🔄 Reset Current Benchmark Index", use_container_width=True):
+            st.session_state["benchmark_offsets"][chosen_bench_key] = 0
+            st.rerun()
+    with col_act4:
+        if st.button("🗑️ Clear Cumulative Data", use_container_width=True):
+            clear_cumulative_results()
+            st.session_state["benchmark_offsets"] = {}
+            st.rerun()
+
+    # 4. Execution Engine
+    if run_batch_btn or run_all_btn:
+        if not api_key:
+            st.error("Please provide a Gemini API Key in the sidebar.", icon="🚫")
+        else:
+            count_to_run = min(batch_size, remaining) if run_batch_btn else remaining
+            batch_slice = problem_pool[current_offset : current_offset + count_to_run]
+            
+            progress_bar = st.progress(0, text="Initializing batch evaluation...")
+            status_text = st.empty()
+            
+            new_rows = []
+            for b_idx, prob in enumerate(batch_slice):
+                current_prob_num = current_offset + b_idx + 1
+                progress_bar.progress(
+                    (b_idx) / count_to_run,
+                    text=f"Evaluating #{current_prob_num}/{total_available}: {prob['title']}...",
+                )
+                status_text.caption(f"⚡ Processing Problem #{current_prob_num} through Vanilla & Two-Stage Engine...")
+                
+                dual_res = run_dual_pipeline(
+                    query=prob["query"],
+                    model_name=model_name,
+                    api_key=api_key,
+                    temp_vanilla=temp_vanilla,
+                    temp_a=temp_a,
+                    temp_b=temp_b,
+                )
+                
+                v_ans = dual_res["vanilla"].get("answer", "")
+                ts_ans = dual_res["two_stage"].get("answer", "")
+                v_err = dual_res["vanilla"].get("error")
+                stage_a = dual_res["stage_a"]
+                stage_b = dual_res["stage_b"]
+                ts_err = stage_a.get("error") or stage_b.get("error")
+                
+                gt = prob["ground_truth"]
+                v_choices = prob.get("valid_choices")
+                options = prob.get("options")
+                
+                v_corr, v_choice = evaluate_prediction(v_ans, gt, v_choices, options)
+                ts_corr, ts_choice = evaluate_prediction(ts_ans, gt, v_choices, options)
+                
+                contract = stage_a.get("contract")
+                steps_count = len(contract.steps) if (contract and hasattr(contract, "steps")) else 0
+                contract_json = contract.model_dump_json(indent=2) if (contract and hasattr(contract, "model_dump_json")) else ""
+                
+                v_status = "PASS" if v_corr else ("ERROR" if (v_err or not v_ans) else "FAIL")
+                ts_status = "PASS" if ts_corr else ("ERROR" if (ts_err or not ts_ans) else "FAIL")
+                
+                new_rows.append({
+                    "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "benchmark": chosen_bench_key,
+                    "problem_id": prob["id"],
+                    "question": prob["query"],
+                    "ground_truth": gt,
+                    "vanilla_status": v_status,
+                    "vanilla_choice": v_choice,
+                    "vanilla_full_answer": v_ans if v_ans else f"ERROR: {v_err}",
+                    "twostage_status": ts_status,
+                    "twostage_choice": ts_choice,
+                    "stage_a_contract_json": contract_json,
+                    "stage_b_full_answer": ts_ans if ts_ans else f"ERROR: {ts_err}",
+                    "kernel_status": "PASS" if stage_a.get("success") else "REJECTED",
+                    "kernel_attempts": stage_a.get("attempts", 1),
+                    "compiler_steps": steps_count,
+                    "vanilla_latency_sec": dual_res["vanilla"].get("latency", 0.0),
+                    "twostage_latency_sec": dual_res["two_stage"].get("total_latency", 0.0),
+                    "vanilla_total_tokens": dual_res["vanilla"]["tokens"].get("total_tokens", 0),
+                    "twostage_total_tokens": dual_res["two_stage"]["tokens"].get("total_tokens", 0),
+                    "vanilla_error": str(v_err) if v_err else "",
+                    "twostage_error": str(ts_err) if ts_err else "",
+                })
+                
+                # Quota Protection: Pacing delay between questions
+                if cooldown_delay > 0 and b_idx < len(batch_slice) - 1:
+                    status_text.caption(f"⏳ Cooldown pause ({cooldown_delay}s) to safeguard Gemini Free Tier RPM...")
+                    time.sleep(cooldown_delay)
+                    
+            progress_bar.progress(1.0, text="Batch execution completed!")
+            status_text.empty()
+            
+            # Update cumulative results
+            new_df = pd.DataFrame(new_rows)
+            cum_df = pd.concat([cum_df, new_df], ignore_index=True)
+            save_cumulative_results(cum_df)
+            
+            # Update benchmark offset
+            st.session_state["benchmark_offsets"][chosen_bench_key] = current_offset + count_to_run
+            st.success(f"Successfully evaluated {len(new_rows)} problem(s) with full answer logging!", icon="✅")
+            st.rerun()
+
+    # 5. Cumulative Analytics & Metrics Scorecard (Pandas Powered)
+    st.markdown("---")
+    st.markdown("#### **3. Cumulative Evaluation Scorecard (All Evaluated Batches)**")
+    
+    if not cum_df.empty:
+        total_evals = len(cum_df)
+        
+        # Calculate Pass/Fail metrics
+        if "vanilla_status" in cum_df.columns:
+            v_correct_total = int((cum_df["vanilla_status"] == "PASS").sum())
+        else:
+            v_correct_total = int(cum_df.get("vanilla_correct", 0).sum())
+            
+        if "twostage_status" in cum_df.columns:
+            ts_correct_total = int((cum_df["twostage_status"] == "PASS").sum())
+        else:
+            ts_correct_total = int(cum_df.get("twostage_correct", 0).sum())
+            
+        v_acc = (v_correct_total / total_evals) * 100 if total_evals > 0 else 0.0
+        ts_acc = (ts_correct_total / total_evals) * 100 if total_evals > 0 else 0.0
+        delta_acc = ts_acc - v_acc
+        
+        lat_col_v = "vanilla_latency_sec" if "vanilla_latency_sec" in cum_df.columns else "vanilla_latency"
+        lat_col_ts = "twostage_latency_sec" if "twostage_latency_sec" in cum_df.columns else "twostage_latency"
+        avg_v_lat = cum_df[lat_col_v].dropna().mean() if lat_col_v in cum_df.columns else 0.0
+        avg_ts_lat = cum_df[lat_col_ts].dropna().mean() if lat_col_ts in cum_df.columns else 0.0
+        
+        tok_col_v = "vanilla_total_tokens" if "vanilla_total_tokens" in cum_df.columns else "vanilla_tokens"
+        tok_col_ts = "twostage_total_tokens" if "twostage_total_tokens" in cum_df.columns else "twostage_tokens"
+        avg_v_tok = cum_df[tok_col_v].dropna().mean() if tok_col_v in cum_df.columns else 0.0
+        avg_ts_tok = cum_df[tok_col_ts].dropna().mean() if tok_col_ts in cum_df.columns else 0.0
+        
+        m_col1, m_col2, m_col3, m_col4, m_col5 = st.columns(5)
+        with m_col1:
+            st.metric("Total Questions", f"{total_evals}")
+        with m_col2:
+            st.metric("Vanilla Accuracy", f"{v_acc:.1f}%", f"{v_correct_total}/{total_evals} correct")
+        with m_col3:
+            st.metric("Two-Stage Accuracy", f"{ts_acc:.1f}%", f"{ts_correct_total}/{total_evals} correct")
+        with m_col4:
+            st.metric("Accuracy Advantage (Δ)", f"{delta_acc:+.1f}%", delta_color="normal" if delta_acc >= 0 else "inverse")
+        with m_col5:
+            st.metric("Latency Ratio", f"{avg_ts_lat:.1f}s vs {avg_v_lat:.1f}s", help="Average Two-Stage latency vs Vanilla latency")
+            
+        # Display Interactive Cumulative Table with Full Answers
+        st.markdown("##### **Cumulative Evaluation Records (Full Answers Included in CSV)**")
+        display_cols = [
+            "benchmark",
+            "problem_id",
+            "ground_truth",
+            "vanilla_choice",
+            "vanilla_status",
+            "twostage_choice",
+            "twostage_status",
+            lat_col_v,
+            lat_col_ts,
+            "vanilla_full_answer",
+            "stage_b_full_answer",
+        ]
+        available_display_cols = [c for c in display_cols if c in cum_df.columns]
+        st.dataframe(cum_df[available_display_cols], use_container_width=True)
+        
+        # CSV Download Option (All detailed columns including Model A JSON contract)
+        csv_data = cum_df.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="📥 Download Full Evaluation CSV (Complete Responses & Contracts)",
+            data=csv_data,
+            file_name="gemini_two_stage_vs_vanilla_full_eval.csv",
+            mime="text/csv",
+            help="Exports all columns including complete prompt, ground truth, Vanilla text, Model A contract JSON, and Model B text.",
+        )
+        
+        # Deep Diagnostic Drilldown
+        st.markdown("##### **Deep Case-by-Case Inspector**")
+        for r_idx, row in cum_df.iterrows():
+            v_stat = row.get("vanilla_status") or ("PASS" if row.get("vanilla_correct") else "FAIL")
+            ts_stat = row.get("twostage_status") or ("PASS" if row.get("twostage_correct") else "FAIL")
+            
+            v_badge = "✅ PASS" if v_stat == "PASS" else ("⚠️ ERROR" if v_stat == "ERROR" else "❌ FAIL")
+            ts_badge = "✅ PASS" if ts_stat == "PASS" else ("⚠️ ERROR" if ts_stat == "ERROR" else "❌ FAIL")
+            
+            with st.expander(
+                f"#{r_idx+1} [{row.get('benchmark')}]: {row.get('problem_id')} | Vanilla: {v_badge} | Two-Stage: {ts_badge}",
+                expanded=False
+            ):
+                q_text = row.get("question") or row.get("question_preview")
+                st.markdown(f"**Question:**\n```text\n{q_text}\n```")
+                st.markdown(f"**Ground Truth Target:** `{row.get('ground_truth')}`")
+                
+                col_d_v, col_d_ts = st.columns(2)
+                with col_d_v:
+                    st.markdown(f"**Vanilla Model Output (Choice: `{row.get('vanilla_choice')}` | {v_badge})**")
+                    ans_v = row.get("vanilla_full_answer") or row.get("vanilla_raw") or "No response"
+                    st.code(str(ans_v), language="text")
+                    lat_v = row.get("vanilla_latency_sec") or row.get("vanilla_latency", 0)
+                    tok_v = row.get("vanilla_total_tokens") or row.get("vanilla_tokens", 0)
+                    st.caption(f"Latency: {lat_v}s | Tokens: {tok_v}")
+                    if row.get("vanilla_error"):
+                        st.error(f"Error: {row.get('vanilla_error')}")
+                        
+                with col_d_ts:
+                    st.markdown(f"**Two-Stage Engine Output (Choice: `{row.get('twostage_choice')}` | {ts_badge})**")
+                    ans_ts = row.get("stage_b_full_answer") or row.get("twostage_raw") or "No response"
+                    st.code(str(ans_ts), language="text")
+                    lat_ts = row.get("twostage_latency_sec") or row.get("twostage_latency", 0)
+                    tok_ts = row.get("twostage_total_tokens") or row.get("twostage_tokens", 0)
+                    st.caption(f"Total Latency: {lat_ts}s | Total Tokens: {tok_ts} | Steps: {row.get('compiler_steps', 0)}")
+                    if row.get("twostage_error"):
+                        st.error(f"Error: {row.get('twostage_error')}")
+                        
+                # Model A Reasoning Contract Inspector
+                contract_json = row.get("stage_a_contract_json")
+                if contract_json and pd.notna(contract_json) and str(contract_json).strip():
+                    with st.expander("🔍 Inspect Model A Reasoning Contract (Z_Q) & Kernel Status", expanded=False):
+                        st.markdown(f"- **Kernel Status:** `{row.get('kernel_status', 'PASS')}` ({row.get('kernel_attempts', 1)} attempt(s))")
+                        st.code(str(contract_json), language="json")
+    else:
+        st.info("No benchmark questions evaluated yet. Select a benchmark and click 'Run Next Batch' above.")
+
+# =============================================================================
+# TAB 3: DECEPTIVE BENCHMARK SUITE (CUSTOM)
 # =============================================================================
 with tab_bench:
-    st.markdown("### **Deceptive Reasoning Benchmark Suite**")
+    st.markdown("### **Deceptive Reasoning Benchmark Suite (Custom Handcrafted)**")
     st.write(
         "Five adversarial, multi-constraint problems where single-shot LLMs systematically hallucinate, "
         "drop constraints, or succumb to intuitive traps."
