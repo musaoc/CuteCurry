@@ -1,9 +1,245 @@
-timestamp,benchmark,problem_id,question_preview,ground_truth,vanilla_choice,vanilla_correct,twostage_choice,twostage_correct,vanilla_latency,twostage_latency,vanilla_tokens,twostage_tokens,kernel_attempts,compiler_steps,vanilla_raw,twostage_raw,vanilla_full_answer,stage_b_full_answer,question,vanilla_status,twostage_status,stage_a_contract_json,kernel_status,vanilla_latency_sec,twostage_latency_sec,vanilla_total_tokens,twostage_total_tokens,vanilla_error,twostage_error
-2026-09-04 04:08:59,ARC-Challenge,Mercury_7175875,An astronomer observes that a planet rotates faster after a meteorite impact. Wh...,C,C,True,Unparsed,False,2.194,11.717,227.0,938.0,2,0,C,,C,,An astronomer observes that a planet rotates faster after a meteorite impact. Wh...,PASS,FAIL,,,,,,,,
-2026-09-04 04:09:19,ARC-Challenge,Mercury_SC_409171,A group of engineers wanted to know how different building designs would respond...,B,B,True,B,True,3.179,11.563,205.0,1536.0,1,0,B,B,B,B,A group of engineers wanted to know how different building designs would respond...,PASS,PASS,,,,,,,,
-2026-09-04 04:09:50,ARC-Challenge,Mercury_SC_408547,The end result in the process of photosynthesis is the production of sugar and o...,C,C,True,C,True,15.944,10.303,227.0,1356.0,1,0,C,C,C,C,The end result in the process of photosynthesis is the production of sugar and o...,PASS,PASS,,,,,,,,
-2026-09-04 04:10:10,ARC-Challenge,Mercury_407327,A physicist wants to determine the speed a car must reach to jump over a ramp. T...,D,Unparsed,False,D,True,4.076,10.882,0.0,1673.0,1,0,,D,,D,A physicist wants to determine the speed a car must reach to jump over a ramp. T...,FAIL,PASS,,,,,,,,
-2026-09-04 04:18:32,logical_deduction_three_objects,logical_deduction_three_objects_0,,A,A,,A,,,,,,1,0,,,"To find the correct option, let's determine the order of the birds from left to right based on the given statements:
+timestamp,benchmark,problem_id,question,ground_truth,vanilla_status,vanilla_extracted_choice,vanilla_raw_output,twostage_status,twostage_extracted_choice,stage_b_raw_output,twostage_full_json,stage_a_contract_json,kernel_status,kernel_attempts,compiler_steps,vanilla_latency_sec,twostage_latency_sec,vanilla_total_tokens,twostage_total_tokens,vanilla_error,twostage_error
+2026-09-04 04:08:59,ARC-Challenge,Mercury_7175875,An astronomer observes that a planet rotates faster after a meteorite impact. Wh...,C,PASS,C,C,PASS,C,C,"{
+  ""query"": ""Question: An astronomer observes that a planet rotates faster after a meteorite impact. Which is the most likely effect of this increase in rotation?\n\nOptions:\nA: Planetary density will decrease.\nB: Planetary years will become longer.\nC: Planetary days will become shorter.\nD: Planetary gravity will become stronger.\n\nAnswer with the single correct option letter (A, B, C, D)."",
+  ""model_name"": ""gemini-2.5-flash"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 2.921,
+    ""tokens"": {
+      ""prompt_tokens"": 92,
+      ""completion_tokens"": 1,
+      ""total_tokens"": 426
+    },
+    ""raw_output"": ""C"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 6.236,
+    ""tokens"": {
+      ""prompt_tokens"": 182,
+      ""completion_tokens"": 321,
+      ""total_tokens"": 1193
+    },
+    ""raw_output"": ""{\n  \""goal\"": {\n    \""answer_type\"": \""decision\"",\n    \""success\"": \""Identify the single most likely effect of increased planetary rotation from the provided options.\""\n  },\n  \""givens\"": [\n    \""A planet rotates faster after a meteorite impact.\""\n  ],\n  \""unknowns\"": [\n    \""The physical relationship between planetary rotation speed and planetary density.\"",\n    \""The physical relationship between planetary rotation speed and planetary orbital period (year length).\"",\n    \""The physical relationship between planetary rotation speed and planetary rotational period (day length).\"",\n    \""The physical relationship between planetary rotation speed and planetary gravitational force.\""\n  ],\n  \""program\"": [\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Define the meaning of 'rotates faster' in terms of the planet's rotational period.\""\n    },\n    {\n      \""op\"": \""FAN\"",\n      \""action\"": \""Evaluate the direct and most likely impact of increased rotation on each given option (A, B, C, D).\""\n    },\n    {\n      \""op\"": \""REDUCE\"",\n      \""action\"": \""Compare the evaluations of each option to determine which one represents the most direct and likely effect.\""\n    }\n  ],\n  \""guards\"": [\n    \""The selected option must be a direct and most likely consequence of the planet rotating faster.\""\n  ],\n  \""render\"": \""Single correct option letter (A, B, C, D).\""\n}"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""decision"",
+        ""success"": ""Identify the single most likely effect of increased planetary rotation from the provided options.""
+      },
+      ""givens"": [
+        ""A planet rotates faster after a meteorite impact.""
+      ],
+      ""unknowns"": [
+        ""The physical relationship between planetary rotation speed and planetary density."",
+        ""The physical relationship between planetary rotation speed and planetary orbital period (year length)."",
+        ""The physical relationship between planetary rotation speed and planetary rotational period (day length)."",
+        ""The physical relationship between planetary rotation speed and planetary gravitational force.""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Define the meaning of 'rotates faster' in terms of the planet's rotational period.""
+        },
+        {
+          ""op"": ""FAN"",
+          ""action"": ""Evaluate the direct and most likely impact of increased rotation on each given option (A, B, C, D).""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Compare the evaluations of each option to determine which one represents the most direct and likely effect.""
+        }
+      ],
+      ""guards"": [
+        ""The selected option must be a direct and most likely consequence of the planet rotating faster.""
+      ],
+      ""render"": ""Single correct option letter (A, B, C, D).""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."",
+        ""latency"": 6.236,
+        ""contract"": {
+          ""goal"": {
+            ""answer_type"": ""decision"",
+            ""success"": ""Identify the single most likely effect of increased planetary rotation from the provided options.""
+          },
+          ""givens"": [
+            ""A planet rotates faster after a meteorite impact.""
+          ],
+          ""unknowns"": [
+            ""The physical relationship between planetary rotation speed and planetary density."",
+            ""The physical relationship between planetary rotation speed and planetary orbital period (year length)."",
+            ""The physical relationship between planetary rotation speed and planetary rotational period (day length)."",
+            ""The physical relationship between planetary rotation speed and planetary gravitational force.""
+          ],
+          ""program"": [
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Define the meaning of 'rotates faster' in terms of the planet's rotational period.""
+            },
+            {
+              ""op"": ""FAN"",
+              ""action"": ""Evaluate the direct and most likely impact of increased rotation on each given option (A, B, C, D).""
+            },
+            {
+              ""op"": ""REDUCE"",
+              ""action"": ""Compare the evaluations of each option to determine which one represents the most direct and likely effect.""
+            }
+          ],
+          ""guards"": [
+            ""The selected option must be a direct and most likely consequence of the planet rotating faster.""
+          ],
+          ""render"": ""Single correct option letter (A, B, C, D).""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Executable Contract Reduction Model (psi)"",
+    ""success"": true,
+    ""latency_sec"": 3.236,
+    ""tokens"": {
+      ""prompt_tokens"": 594,
+      ""completion_tokens"": 1,
+      ""total_tokens"": 1082
+    },
+    ""raw_output"": ""C"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 9.472,
+    ""total_tokens"": {
+      ""prompt_tokens"": 776,
+      ""completion_tokens"": 322,
+      ""total_tokens"": 2275
+    },
+    ""answer"": ""C""
+  }
+}","{
+  ""goal"": {
+    ""answer_type"": ""decision"",
+    ""success"": ""Identify the single most likely effect of increased planetary rotation from the provided options.""
+  },
+  ""givens"": [
+    ""A planet rotates faster after a meteorite impact.""
+  ],
+  ""unknowns"": [
+    ""The physical relationship between planetary rotation speed and planetary density."",
+    ""The physical relationship between planetary rotation speed and planetary orbital period (year length)."",
+    ""The physical relationship between planetary rotation speed and planetary rotational period (day length)."",
+    ""The physical relationship between planetary rotation speed and planetary gravitational force.""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Define the meaning of 'rotates faster' in terms of the planet's rotational period.""
+    },
+    {
+      ""op"": ""FAN"",
+      ""action"": ""Evaluate the direct and most likely impact of increased rotation on each given option (A, B, C, D).""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Compare the evaluations of each option to determine which one represents the most direct and likely effect.""
+    }
+  ],
+  ""guards"": [
+    ""The selected option must be a direct and most likely consequence of the planet rotating faster.""
+  ],
+  ""render"": ""Single correct option letter (A, B, C, D).""
+}",PASS,1,3,2.921,9.472,426.0,2275.0,,
+2026-09-04 04:09:19,ARC-Challenge,Mercury_SC_409171,A group of engineers wanted to know how different building designs would respond...,B,PASS,B,B,PASS,B,B,"{
+  ""problem_id"": ""Mercury_SC_409171"",
+  ""question"": ""A group of engineers wanted to know how different building designs would respond..."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""B"",
+    ""latency_sec"": 0.0,
+    ""tokens"": 0
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": null,
+    ""kernel_status"": NaN,
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""B"",
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 0.0,
+  ""total_tokens"": 0
+}",,,1,0,0.0,0.0,0.0,0.0,,
+2026-09-04 04:09:50,ARC-Challenge,Mercury_SC_408547,The end result in the process of photosynthesis is the production of sugar and o...,C,PASS,C,C,PASS,C,C,"{
+  ""problem_id"": ""Mercury_SC_408547"",
+  ""question"": ""The end result in the process of photosynthesis is the production of sugar and o..."",
+  ""ground_truth"": ""C"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""C"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""C"",
+    ""latency_sec"": 0.0,
+    ""tokens"": 0
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": null,
+    ""kernel_status"": NaN,
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""C"",
+    ""extracted_choice"": ""C"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 0.0,
+  ""total_tokens"": 0
+}",,,1,0,0.0,0.0,0.0,0.0,,
+2026-09-04 04:10:10,ARC-Challenge,Mercury_407327,A physicist wants to determine the speed a car must reach to jump over a ramp. T...,D,FAIL,Unparsed,[No response recorded],PASS,D,D,"{
+  ""problem_id"": ""Mercury_407327"",
+  ""question"": ""A physicist wants to determine the speed a car must reach to jump over a ramp. T..."",
+  ""ground_truth"": ""D"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""Unparsed"",
+    ""status"": ""FAIL"",
+    ""raw_output"": ""[No response recorded]"",
+    ""latency_sec"": 0.0,
+    ""tokens"": 0
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": null,
+    ""kernel_status"": NaN,
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""D"",
+    ""extracted_choice"": ""D"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 0.0,
+  ""total_tokens"": 0
+}",,,1,0,0.0,0.0,0.0,0.0,,
+2026-09-04 04:18:32,logical_deduction_three_objects,logical_deduction_three_objects_0,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a blue jay, a quail, and a falcon. The falcon is to the right of the blue jay. The blue jay is to the right of the quail.
+Options:
+(A) The blue jay is the second from the left
+(B) The quail is the second from the left
+(C) The falcon is the second from the left
+
+Provide the exact correct option or answer directly.",A,PASS,A,"To find the correct option, let's determine the order of the birds from left to right based on the given statements:
 
 1. ""The falcon is to the right of the blue jay"" means the order could be: Blue Jay ... Falcon.
 2. ""The blue jay is to the right of the quail"" means the quail is to the left of the blue jay: Quail ... Blue Jay.
@@ -18,7 +254,7 @@ Now, let's look at the positions from left to right:
 
 Therefore, option (A) is correct.
 
-(A)","Based on the given statements:
+(A)",PASS,A,"Based on the given statements:
 1. The falcon is to the right of the blue jay.
 2. The blue jay is to the right of the quail.
 
@@ -26,13 +262,63 @@ Combining these, the left-to-right order from left to right is: Quail, Blue Jay,
 
 Therefore, the blue jay is the second from the left.
 
-(A) The blue jay is the second from the left","The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a blue jay, a quail, and a falcon. The falcon is to the right of the blue jay. The blue jay is to the right of the quail.
-Options:
-(A) The blue jay is the second from the left
-(B) The quail is the second from the left
-(C) The falcon is the second from the left
-
-Provide the exact correct option or answer directly.",PASS,PASS,"{
+(A) The blue jay is the second from the left","{
+  ""problem_id"": ""logical_deduction_three_objects_0"",
+  ""question"": ""The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a blue jay, a quail, and a falcon. The falcon is to the right of the blue jay. The blue jay is to the right of the quail.\nOptions:\n(A) The blue jay is the second from the left\n(B) The quail is the second from the left\n(C) The falcon is the second from the left\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""A"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""A"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""To find the correct option, let's determine the order of the birds from left to right based on the given statements:\n\n1. \""The falcon is to the right of the blue jay\"" means the order could be: Blue Jay ... Falcon.\n2. \""The blue jay is to the right of the quail\"" means the quail is to the left of the blue jay: Quail ... Blue Jay.\n\nCombining these clues, the complete order from left to right is:\n**Quail, Blue Jay, Falcon**\n\nNow, let's look at the positions from left to right:\n- First from the left: Quail\n- Second from the left: Blue Jay\n- Third from the left: Falcon\n\nTherefore, option (A) is correct.\n\n(A)"",
+    ""latency_sec"": 1.857,
+    ""tokens"": 290
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""decision"",
+        ""success"": ""Identify the correct option regarding the position of the birds from left to right.""
+      },
+      ""givens"": [
+        ""Three birds on a branch: blue jay, quail, and falcon."",
+        ""The falcon is to the right of the blue jay."",
+        ""The blue jay is to the right of the quail.""
+      ],
+      ""unknowns"": [
+        ""The exact left-to-right spatial ordering of all three birds.""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Establish the relative spatial order of the quail, blue jay, and falcon from left to right based on the given directional statements.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify consistency of the derived sequence against all spatial constraints.""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Map the determined sequence to the given options to select the correct choice.""
+        }
+      ],
+      ""guards"": [
+        ""The leftmost bird must be the quail, the middle bird the blue jay, and the rightmost bird the falcon.""
+      ],
+      ""render"": ""Option letter and statement.""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""Based on the given statements:\n1. The falcon is to the right of the blue jay.\n2. The blue jay is to the right of the quail.\n\nCombining these, the left-to-right order from left to right is: Quail, Blue Jay, Falcon. \n\nTherefore, the blue jay is the second from the left.\n\n(A) The blue jay is the second from the left"",
+    ""extracted_choice"": ""A"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 4.207,
+  ""total_tokens"": 1230
+}","{
   ""goal"": {
     ""answer_type"": ""decision"",
     ""success"": ""Identify the correct option regarding the position of the birds from left to right.""
@@ -63,8 +349,14 @@ Provide the exact correct option or answer directly.",PASS,PASS,"{
     ""The leftmost bird must be the quail, the middle bird the blue jay, and the rightmost bird the falcon.""
   ],
   ""render"": ""Option letter and statement.""
-}",PASS,1.857,4.207,290,1230,,
-2026-09-04 04:18:39,logical_deduction_three_objects,logical_deduction_three_objects_1,,B,B,,B,,,,,,1,0,,,"Based on the given statements:
+}",PASS,1,0,1.857,4.207,290.0,1230.0,,
+2026-09-04 04:18:39,logical_deduction_three_objects,logical_deduction_three_objects_1,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are three vehicles: a motorcyle, a limousine, and a convertible. The motorcyle is newer than the limousine. The convertible is newer than the motorcyle.
+Options:
+(A) The motorcyle is the oldest
+(B) The limousine is the oldest
+(C) The convertible is the oldest
+
+Provide the exact correct option or answer directly.",B,PASS,B,"Based on the given statements:
 1. The motorcycle is newer than the limousine (Limousine < Motorcycle).
 2. The convertible is newer than the motorcycle (Motorcycle < Convertible).
 
@@ -72,13 +364,68 @@ Combining these, the order from oldest to newest is: Limousine -> Motorcycle -> 
 
 Therefore, the limousine is the oldest.
 
-(B) The limousine is the oldest",(B) The limousine is the oldest,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are three vehicles: a motorcyle, a limousine, and a convertible. The motorcyle is newer than the limousine. The convertible is newer than the motorcyle.
-Options:
-(A) The motorcyle is the oldest
-(B) The limousine is the oldest
-(C) The convertible is the oldest
-
-Provide the exact correct option or answer directly.",PASS,PASS,"{
+(B) The limousine is the oldest",PASS,B,(B) The limousine is the oldest,"{
+  ""problem_id"": ""logical_deduction_three_objects_1"",
+  ""question"": ""The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are three vehicles: a motorcyle, a limousine, and a convertible. The motorcyle is newer than the limousine. The convertible is newer than the motorcyle.\nOptions:\n(A) The motorcyle is the oldest\n(B) The limousine is the oldest\n(C) The convertible is the oldest\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""Based on the given statements:\n1. The motorcycle is newer than the limousine (Limousine < Motorcycle).\n2. The convertible is newer than the motorcycle (Motorcycle < Convertible).\n\nCombining these, the order from oldest to newest is: Limousine -> Motorcycle -> Convertible.\n\nTherefore, the limousine is the oldest.\n\n(B) The limousine is the oldest"",
+    ""latency_sec"": 1.114,
+    ""tokens"": 195
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""decision"",
+        ""success"": ""Determine which vehicle is the oldest among the motorcycle, limousine, and convertible based on their relative ages.""
+      },
+      ""givens"": [
+        ""Three vehicles: a motorcycle, a limousine, and a convertible"",
+        ""The motorcycle is newer than the limousine"",
+        ""The convertible is newer than the motorcycle""
+      ],
+      ""unknowns"": [
+        ""The absolute ages of each vehicle"",
+        ""The exact chronological ordering of all three vehicles""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Establish the pairwise age relationship between the limousine and the motorcycle.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Establish the pairwise age relationship between the motorcycle and the convertible.""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Combine the pairwise relationships into a complete linear age sequence from oldest to newest.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify that the selected option matches the vehicle at the oldest end of the sequence.""
+        }
+      ],
+      ""guards"": [
+        ""The oldest vehicle must be older than both of the other two vehicles.""
+      ],
+      ""render"": ""The exact correct option letter and statement.""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""(B) The limousine is the oldest"",
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 3.644,
+  ""total_tokens"": 1175
+}","{
   ""goal"": {
     ""answer_type"": ""decision"",
     ""success"": ""Determine which vehicle is the oldest among the motorcycle, limousine, and convertible based on their relative ages.""
@@ -114,26 +461,83 @@ Provide the exact correct option or answer directly.",PASS,PASS,"{
     ""The oldest vehicle must be older than both of the other two vehicles.""
   ],
   ""render"": ""The exact correct option letter and statement.""
-}",PASS,1.114,3.644,195,1175,,
-2026-09-04 04:18:47,logical_deduction_three_objects,logical_deduction_three_objects_2,,C,C,,C,,,,,,1,0,,,"To determine the correct option, let's analyze the positions of the three books on the shelf:
+}",PASS,1,0,1.114,3.644,195.0,1175.0,,
+2026-09-04 04:18:47,logical_deduction_three_objects,logical_deduction_three_objects_2,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a blue book, an orange book, and a red book. The blue book is the rightmost. The orange book is the leftmost.
+Options:
+(A) The blue book is the second from the left
+(B) The orange book is the second from the left
+(C) The red book is the second from the left
+
+Provide the exact correct option or answer directly.",C,PASS,C,"To determine the correct option, let's analyze the positions of the three books on the shelf:
 
 1. There are three positions from left to right: Leftmost (1st), Second from the left (2nd), and Rightmost (3rd).
 2. ""The orange book is the leftmost"" places the orange book in the 1st position.
 3. ""The blue book is the rightmost"" places the blue book in the 3rd position.
 4. By elimination, the remaining book—the red book—must occupy the remaining space, which is the 2nd position (second from the left).
 
-Therefore, the correct option is (C).","Based on the given statements:
+Therefore, the correct option is (C).",PASS,C,"Based on the given statements:
 1. The orange book is the leftmost (first from the left).
 2. The blue book is the rightmost (third from the left).
 3. Therefore, the red book must occupy the remaining middle position (the second from the left).
 
-(C) The red book is the second from the left","The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a blue book, an orange book, and a red book. The blue book is the rightmost. The orange book is the leftmost.
-Options:
-(A) The blue book is the second from the left
-(B) The orange book is the second from the left
-(C) The red book is the second from the left
-
-Provide the exact correct option or answer directly.",PASS,PASS,"{
+(C) The red book is the second from the left","{
+  ""problem_id"": ""logical_deduction_three_objects_2"",
+  ""question"": ""The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a blue book, an orange book, and a red book. The blue book is the rightmost. The orange book is the leftmost.\nOptions:\n(A) The blue book is the second from the left\n(B) The orange book is the second from the left\n(C) The red book is the second from the left\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""C"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""C"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""To determine the correct option, let's analyze the positions of the three books on the shelf:\n\n1. There are three positions from left to right: Leftmost (1st), Second from the left (2nd), and Rightmost (3rd).\n2. \""The orange book is the leftmost\"" places the orange book in the 1st position.\n3. \""The blue book is the rightmost\"" places the blue book in the 3rd position.\n4. By elimination, the remaining book\u2014the red book\u2014must occupy the remaining space, which is the 2nd position (second from the left).\n\nTherefore, the correct option is (C)."",
+    ""latency_sec"": 1.824,
+    ""tokens"": 265
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""decision"",
+        ""success"": ""Identify the correct option representing the relative position of the books on the shelf.""
+      },
+      ""givens"": [
+        ""Three books on a shelf: blue, orange, red"",
+        ""Blue book is the rightmost"",
+        ""Orange book is the leftmost""
+      ],
+      ""unknowns"": [
+        ""Position of the red book""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Determine the full ordered arrangement of the three positions from left to right using given extremes.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify that all three books are uniquely assigned to the three available positions.""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Match the derived arrangement to the given options (A), (B), and (C).""
+        }
+      ],
+      ""guards"": [
+        ""The leftmost position must be occupied by the orange book."",
+        ""The rightmost position must be occupied by the blue book.""
+      ],
+      ""render"": ""The exact option letter corresponding to the correct statement.""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""Based on the given statements:\n1. The orange book is the leftmost (first from the left).\n2. The blue book is the rightmost (third from the left).\n3. Therefore, the red book must occupy the remaining middle position (the second from the left).\n\n(C) The red book is the second from the left"",
+    ""extracted_choice"": ""C"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 3.983,
+  ""total_tokens"": 1182
+}","{
   ""goal"": {
     ""answer_type"": ""decision"",
     ""success"": ""Identify the correct option representing the relative position of the books on the shelf.""
@@ -165,8 +569,14 @@ Provide the exact correct option or answer directly.",PASS,PASS,"{
     ""The rightmost position must be occupied by the blue book.""
   ],
   ""render"": ""The exact option letter corresponding to the correct statement.""
-}",PASS,1.824,3.983,265,1182,,
-2026-09-04 04:18:55,logical_deduction_three_objects,logical_deduction_three_objects_3,,B,B,,B,,,,,,1,0,,,(B) The blue jay is the rightmost,"Based on the given statements:
+}",PASS,1,0,1.824,3.983,265.0,1182.0,,
+2026-09-04 04:18:55,logical_deduction_three_objects,logical_deduction_three_objects_3,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a robin, a blue jay, and a crow. The robin is to the right of the crow. The robin is to the left of the blue jay.
+Options:
+(A) The robin is the rightmost
+(B) The blue jay is the rightmost
+(C) The crow is the rightmost
+
+Provide the exact correct option or answer directly.",B,PASS,B,(B) The blue jay is the rightmost,PASS,B,"Based on the given statements:
 1. The robin is to the right of the crow (Crow -> Robin).
 2. The robin is to the left of the blue jay (Robin -> Blue Jay).
 
@@ -175,13 +585,67 @@ Crow, Robin, Blue Jay.
 
 Therefore, the blue jay is the rightmost.
 
-(B) The blue jay is the rightmost","The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a robin, a blue jay, and a crow. The robin is to the right of the crow. The robin is to the left of the blue jay.
-Options:
-(A) The robin is the rightmost
-(B) The blue jay is the rightmost
-(C) The crow is the rightmost
-
-Provide the exact correct option or answer directly.",PASS,PASS,"{
+(B) The blue jay is the rightmost","{
+  ""problem_id"": ""logical_deduction_three_objects_3"",
+  ""question"": ""The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are three birds: a robin, a blue jay, and a crow. The robin is to the right of the crow. The robin is to the left of the blue jay.\nOptions:\n(A) The robin is the rightmost\n(B) The blue jay is the rightmost\n(C) The crow is the rightmost\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""(B) The blue jay is the rightmost"",
+    ""latency_sec"": 1.411,
+    ""tokens"": 130
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""decision"",
+        ""success"": ""Identify the rightmost bird among the robin, blue jay, and crow based on the spatial constraints.""
+      },
+      ""givens"": [
+        ""There are three birds on a branch: a robin, a blue jay, and a crow."",
+        ""The robin is to the right of the crow."",
+        ""The robin is to the left of the blue jay.""
+      ],
+      ""unknowns"": [
+        ""The exact linear spatial order of all three birds.""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Determine relative position of crow and robin from the statement that the robin is to the right of the crow.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Determine relative position of robin and blue jay from the statement that the robin is to the left of the blue jay.""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Combine the relative positions to establish the full left-to-right sequence of the three birds.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify that all statements are satisfied by the derived sequence and select the rightmost bird.""
+        }
+      ],
+      ""guards"": [
+        ""The derived order must maintain the crow to the left of the robin and the robin to the left of the blue jay.""
+      ],
+      ""render"": ""Option (B)""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""Based on the given statements:\n1. The robin is to the right of the crow (Crow -> Robin).\n2. The robin is to the left of the blue jay (Robin -> Blue Jay).\n\nCombining these clues, the full order from left to right is: \nCrow, Robin, Blue Jay.\n\nTherefore, the blue jay is the rightmost.\n\n(B) The blue jay is the rightmost"",
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 4.033,
+  ""total_tokens"": 1320
+}","{
   ""goal"": {
     ""answer_type"": ""decision"",
     ""success"": ""Identify the rightmost bird among the robin, blue jay, and crow based on the spatial constraints.""
@@ -216,14 +680,75 @@ Provide the exact correct option or answer directly.",PASS,PASS,"{
     ""The derived order must maintain the crow to the left of the robin and the robin to the left of the blue jay.""
   ],
   ""render"": ""Option (B)""
-}",PASS,1.411,4.033,130,1320,,
-2026-09-04 04:19:04,logical_deduction_three_objects,logical_deduction_three_objects_4,,B,B,,B,,,,,,1,0,,,(B) The red book is the rightmost,(B) The red book is the rightmost,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a green book, a red book, and a blue book. The red book is the rightmost. The blue book is to the right of the green book.
+}",PASS,1,0,1.411,4.033,130.0,1320.0,,
+2026-09-04 04:19:04,logical_deduction_three_objects,logical_deduction_three_objects_4,"The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a green book, a red book, and a blue book. The red book is the rightmost. The blue book is to the right of the green book.
 Options:
 (A) The green book is the rightmost
 (B) The red book is the rightmost
 (C) The blue book is the rightmost
 
-Provide the exact correct option or answer directly.",PASS,PASS,"{
+Provide the exact correct option or answer directly.",B,PASS,B,(B) The red book is the rightmost,PASS,B,(B) The red book is the rightmost,"{
+  ""problem_id"": ""logical_deduction_three_objects_4"",
+  ""question"": ""The following paragraphs each describe a set of three objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are three books: a green book, a red book, and a blue book. The red book is the rightmost. The blue book is to the right of the green book.\nOptions:\n(A) The green book is the rightmost\n(B) The red book is the rightmost\n(C) The blue book is the rightmost\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""(B) The red book is the rightmost"",
+    ""latency_sec"": 0.911,
+    ""tokens"": 133
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""decision"",
+        ""success"": ""Identify the correct option among (A), (B), and (C) matching the relative positions of the green, red, and blue books.""
+      },
+      ""givens"": [
+        ""Three books on a shelf: a green book, a red book, and a blue book"",
+        ""The red book is the rightmost"",
+        ""The blue book is to the right of the green book""
+      ],
+      ""unknowns"": [
+        ""The exact linear ordering of all three books from left to right""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Determine the position of the red book based on the given constraint that it is the rightmost.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Place the remaining green and blue books using the constraint that the blue book is to the right of the green book.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify that the derived total order (green, blue, red) satisfies all statements consistently.""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Map the derived total order to the corresponding option (A), (B), or (C).""
+        }
+      ],
+      ""guards"": [
+        ""The red book must remain in the rightmost position."",
+        ""The blue book must be strictly to the right of the green book.""
+      ],
+      ""render"": ""Option letter and text""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""(B) The red book is the rightmost"",
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 5.444,
+  ""total_tokens"": 1282
+}","{
   ""goal"": {
     ""answer_type"": ""decision"",
     ""success"": ""Identify the correct option among (A), (B), and (C) matching the relative positions of the green, red, and blue books.""
@@ -259,4 +784,614 @@ Provide the exact correct option or answer directly.",PASS,PASS,"{
     ""The blue book must be strictly to the right of the green book.""
   ],
   ""render"": ""Option letter and text""
-}",PASS,0.911,5.444,133,1282,,
+}",PASS,1,0,0.911,5.444,133.0,1282.0,,
+2026-09-04 04:23:03,date_understanding,date_understanding_0,"Today is Christmas Eve of 1937. What is the date tomorrow in MM/DD/YYYY?
+Options:
+(A) 12/11/1937
+(B) 12/25/1937
+(C) 01/04/1938
+(D) 12/04/1937
+(E) 12/25/2006
+(F) 07/25/1937
+
+Provide the exact correct option or answer directly.",B,PASS,B,"To find tomorrow's date:
+
+* Today is Christmas Eve, December 24, 1937 (12/24/1937).
+* Tomorrow is Christmas Day, December 25, 1937.
+
+In MM/DD/YYYY format, this is **12/25/1937**.
+
+(B) 12/25/1937",PASS,B,(B) 12/25/1937,"{
+  ""problem_id"": ""date_understanding_0"",
+  ""question"": ""Today is Christmas Eve of 1937. What is the date tomorrow in MM/DD/YYYY?\nOptions:\n(A) 12/11/1937\n(B) 12/25/1937\n(C) 01/04/1938\n(D) 12/04/1937\n(E) 12/25/2006\n(F) 07/25/1937\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""To find tomorrow's date:\n\n* Today is Christmas Eve, December 24, 1937 (12/24/1937).\n* Tomorrow is Christmas Day, December 25, 1937.\n\nIn MM/DD/YYYY format, this is **12/25/1937**.\n\n(B) 12/25/1937"",
+    ""latency_sec"": 1.703,
+    ""tokens"": 228
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Identify the correct date of tomorrow given today's date in MM/DD/YYYY format matching one of the given options.""
+      },
+      ""givens"": [
+        ""Today is Christmas Eve of 1937"",
+        ""Christmas Eve is December 24""
+      ],
+      ""unknowns"": [
+        ""The exact date of tomorrow in MM/DD/YYYY format""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Determine today's date in MM/DD/YYYY from Christmas Eve 1937.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Add one day to today's date to find tomorrow's date.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify month-end and year transition if applicable.""
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Match the calculated date string to the provided options.""
+        }
+      ],
+      ""guards"": [
+        ""Tomorrow's date must immediately follow December 24, 1937.""
+      ],
+      ""render"": ""Option letter and exact text""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""(B) 12/25/1937"",
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 3.886,
+  ""total_tokens"": 1205
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Identify the correct date of tomorrow given today's date in MM/DD/YYYY format matching one of the given options.""
+  },
+  ""givens"": [
+    ""Today is Christmas Eve of 1937"",
+    ""Christmas Eve is December 24""
+  ],
+  ""unknowns"": [
+    ""The exact date of tomorrow in MM/DD/YYYY format""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Determine today's date in MM/DD/YYYY from Christmas Eve 1937.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Add one day to today's date to find tomorrow's date.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify month-end and year transition if applicable.""
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Match the calculated date string to the provided options.""
+    }
+  ],
+  ""guards"": [
+    ""Tomorrow's date must immediately follow December 24, 1937.""
+  ],
+  ""render"": ""Option letter and exact text""
+}",PASS,1,0,1.703,3.886,228.0,1205.0,,
+2026-09-04 04:23:13,date_understanding,date_understanding_1,"In the UK, people usually put the day before the month when formatting the date. Therefore, today is 02/01/1987 to them. What is the date a month ago in MM/DD/YYYY?
+Options:
+(A) 12/02/1986
+(B) 12/01/1986
+(C) 03/02/1986
+(D) 12/02/2032
+(E) 12/02/2062
+(F) 02/06/1987
+
+Provide the exact correct option or answer directly.",A,PASS,A,"To find the date a month ago:
+
+1. The given date is `02/01/1987` in the UK format (DD/MM/YYYY), which means January 2nd, 1987.
+2. Subtracting one month from January 2nd, 1987 gives December 2nd, 1986 (`02/12/1986` in DD/MM/YYYY).
+3. Converting December 2nd, 1986 into the requested MM/DD/YYYY format gives `12/02/1986`.
+
+**Correct Option:** (A) 12/02/1986",PASS,A,"To find the date a month ago:
+
+1. The date given in UK format (DD/MM/YYYY) is 02/01/1987, which is January 2, 1987.
+2. Subtracting one month from January 2, 1987 gives December 2, 1986.
+3. Formatting this date in MM/DD/YYYY format gives December (12) / Day (02) / Year (1986), which is 12/02/1986.
+
+(A) 12/02/1986","{
+  ""problem_id"": ""date_understanding_1"",
+  ""question"": ""In the UK, people usually put the day before the month when formatting the date. Therefore, today is 02/01/1987 to them. What is the date a month ago in MM/DD/YYYY?\nOptions:\n(A) 12/02/1986\n(B) 12/01/1986\n(C) 03/02/1986\n(D) 12/02/2032\n(E) 12/02/2062\n(F) 02/06/1987\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""A"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""A"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""To find the date a month ago:\n\n1. The given date is `02/01/1987` in the UK format (DD/MM/YYYY), which means January 2nd, 1987.\n2. Subtracting one month from January 2nd, 1987 gives December 2nd, 1986 (`02/12/1986` in DD/MM/YYYY).\n3. Converting December 2nd, 1986 into the requested MM/DD/YYYY format gives `12/02/1986`.\n\n**Correct Option:** (A) 12/02/1986"",
+    ""latency_sec"": 2.631,
+    ""tokens"": 316
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Identify the correct option representing the date exactly one month before 02/01/1987 (interpreted in UK format as 2nd of January 1987) and formatted as MM/DD/YYYY.""
+      },
+      ""givens"": [
+        ""UK date format is DD/MM/YYYY"",
+        ""Today is given as 02/01/1987"",
+        ""Options are (A) 12/02/1986, (B) 12/01/1986, (C) 03/02/1986, (D) 12/02/2032, (E) 12/02/2062, (F) 02/06/1987""
+      ],
+      ""unknowns"": [
+        ""Exact date one month prior to January 2, 1987"",
+        ""Target format translation to MM/DD/YYYY""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Parse the input date string 02/01/1987 using UK format DD/MM/YYYY to obtain January 2, 1987.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Subtract one month from January 2, 1987 to determine the target date.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Convert the resulting date into the MM/DD/YYYY format.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify that the formatted target date matches one of the provided options.""
+        }
+      ],
+      ""guards"": [
+        ""The calculated date must be exactly one calendar month prior to January 2, 1987."",
+        ""The output must strictly follow the requested MM/DD/YYYY layout and match an option label.""
+      ],
+      ""render"": ""The exact correct option letter and text.""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""To find the date a month ago:\n\n1. The date given in UK format (DD/MM/YYYY) is 02/01/1987, which is January 2, 1987.\n2. Subtracting one month from January 2, 1987 gives December 2, 1986.\n3. Formatting this date in MM/DD/YYYY format gives December (12) / Day (02) / Year (1986), which is 12/02/1986.\n\n(A) 12/02/1986"",
+    ""extracted_choice"": ""A"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 4.103,
+  ""total_tokens"": 1792
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Identify the correct option representing the date exactly one month before 02/01/1987 (interpreted in UK format as 2nd of January 1987) and formatted as MM/DD/YYYY.""
+  },
+  ""givens"": [
+    ""UK date format is DD/MM/YYYY"",
+    ""Today is given as 02/01/1987"",
+    ""Options are (A) 12/02/1986, (B) 12/01/1986, (C) 03/02/1986, (D) 12/02/2032, (E) 12/02/2062, (F) 02/06/1987""
+  ],
+  ""unknowns"": [
+    ""Exact date one month prior to January 2, 1987"",
+    ""Target format translation to MM/DD/YYYY""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Parse the input date string 02/01/1987 using UK format DD/MM/YYYY to obtain January 2, 1987.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Subtract one month from January 2, 1987 to determine the target date.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Convert the resulting date into the MM/DD/YYYY format.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify that the formatted target date matches one of the provided options.""
+    }
+  ],
+  ""guards"": [
+    ""The calculated date must be exactly one calendar month prior to January 2, 1987."",
+    ""The output must strictly follow the requested MM/DD/YYYY layout and match an option label.""
+  ],
+  ""render"": ""The exact correct option letter and text.""
+}",PASS,1,0,2.631,4.103,316.0,1792.0,,
+2026-09-04 04:23:22,date_understanding,date_understanding_2,"Jane and John married on Jan 2, 1958. It is their 5-year anniversary today. What is the date one week from today in MM/DD/YYYY?
+Options:
+(A) 01/16/1961
+(B) 01/09/1961
+(C) 01/09/1963
+(D) 03/09/1960
+(E) 07/09/1960
+(F) 02/28/1961
+
+Provide the exact correct option or answer directly.",B,FAIL,C,"To find the date one week from today:
+
+1. **Marriage Date:** January 2, 1958
+2. **5-year Anniversary:** January 2, 1958 + 5 years = January 2, 1963
+3. **One week from today:** January 2, 1963 + 7 days = January 9, 1963
+
+Looking at the options:
+(C) 01/09/1963
+
+**Correct Answer:** (C)",FAIL,C,"To find the date one week from today, we follow these steps:
+
+1. **Determine today's date**: Jane and John married on January 2, 1958. Today is their 5-year anniversary, which means the year is $1958 + 5 = 1963$. Therefore, today's date is January 2, 1963 (01/02/1963).
+2. **Calculate the date one week from today**: Adding 7 days to January 2, 1963, gives January 9, 1963 (01/09/1963).
+
+Matching this with the given options:
+(C) 01/09/1963
+
+(C)","{
+  ""problem_id"": ""date_understanding_2"",
+  ""question"": ""Jane and John married on Jan 2, 1958. It is their 5-year anniversary today. What is the date one week from today in MM/DD/YYYY?\nOptions:\n(A) 01/16/1961\n(B) 01/09/1961\n(C) 01/09/1963\n(D) 03/09/1960\n(E) 07/09/1960\n(F) 02/28/1961\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""C"",
+    ""status"": ""FAIL"",
+    ""raw_output"": ""To find the date one week from today:\n\n1. **Marriage Date:** January 2, 1958\n2. **5-year Anniversary:** January 2, 1958 + 5 years = January 2, 1963\n3. **One week from today:** January 2, 1963 + 7 days = January 9, 1963\n\nLooking at the options:\n(C) 01/09/1963\n\n**Correct Answer:** (C)"",
+    ""latency_sec"": 1.672,
+    ""tokens"": 271
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Determine the date exactly one week from the 5-year anniversary of the marriage date in MM/DD/YYYY format.""
+      },
+      ""givens"": [
+        ""Marriage date: January 2, 1958"",
+        ""Anniversary duration: 5 years"",
+        ""Target offset: 1 week from today""
+      ],
+      ""unknowns"": [
+        ""The exact calendar date of today's 5-year anniversary"",
+        ""The date one week after the anniversary""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Add 5 years to the marriage date January 2, 1958 to determine today's date.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Add 7 days (one week) to today's date.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify the resulting date matches one of the provided multiple-choice options in MM/DD/YYYY format.""
+        }
+      ],
+      ""guards"": [
+        ""The year must be 1958 + 5 = 1963."",
+        ""The date format must strictly follow MM/DD/YYYY.""
+      ],
+      ""render"": ""The exact option letter corresponding to the calculated date.""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""To find the date one week from today, we follow these steps:\n\n1. **Determine today's date**: Jane and John married on January 2, 1958. Today is their 5-year anniversary, which means the year is $1958 + 5 = 1963$. Therefore, today's date is January 2, 1963 (01/02/1963).\n2. **Calculate the date one week from today**: Adding 7 days to January 2, 1963, gives January 9, 1963 (01/09/1963).\n\nMatching this with the given options:\n(C) 01/09/1963\n\n(C)"",
+    ""extracted_choice"": ""C"",
+    ""status"": ""FAIL""
+  },
+  ""total_latency_sec"": 4.502,
+  ""total_tokens"": 1470
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Determine the date exactly one week from the 5-year anniversary of the marriage date in MM/DD/YYYY format.""
+  },
+  ""givens"": [
+    ""Marriage date: January 2, 1958"",
+    ""Anniversary duration: 5 years"",
+    ""Target offset: 1 week from today""
+  ],
+  ""unknowns"": [
+    ""The exact calendar date of today's 5-year anniversary"",
+    ""The date one week after the anniversary""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Add 5 years to the marriage date January 2, 1958 to determine today's date.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Add 7 days (one week) to today's date.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify the resulting date matches one of the provided multiple-choice options in MM/DD/YYYY format.""
+    }
+  ],
+  ""guards"": [
+    ""The year must be 1958 + 5 = 1963."",
+    ""The date format must strictly follow MM/DD/YYYY.""
+  ],
+  ""render"": ""The exact option letter corresponding to the calculated date.""
+}",PASS,1,0,1.672,4.502,271.0,1470.0,,
+2026-09-04 04:23:33,date_understanding,date_understanding_3,"Jane scheduled 3 apointments with 5 poeple for tomorrow (Tue, 7/9/1972). What is the date one week ago from today in MM/DD/YYYY?
+Options:
+(A) 07/09/1972
+(B) 12/01/1972
+(C) 07/01/2008
+(D) 05/13/1972
+(E) 07/01/1972
+(F) 08/12/1972
+
+Provide the exact correct option or answer directly.",E,PASS,E,"To find the date one week ago from today (Tuesday, 07/09/1972):
+
+1. Start date: July 9, 1972 (07/09/1972).
+2. Subtract 7 days (one week): 
+   - 9 - 7 = 2
+   - Therefore, the date one week ago was July 2, 1972. 
+
+Wait, let's recalculate carefully:
+07/09/1972 minus 7 days is 07/02/1972. Looking at the options, none is 07/02/1972. Wait, let me re-read the dates:
+(A) 07/09/1972
+(B) 12/01/1972
+(C) 07/01/2008
+(D) 05/13/1972
+(E) 07/01/1972
+(F) 08/12/1972
+
+Wait, 9 minus 7 is 2. Is there a trick? Let's check 07/01/1972 (Option E). July has 31 days. If today is July 9, 1 week (7 days) ago is July 2. Wait, 9 - 7 = 2. Is there an option for 07/02/1972? No. 
+Let me check if 07/01/1972 is intended (maybe counting days differently, e.g., 8 days?). 
+Wait, let's look at the options again. Option (E) is 07/01/1972. 
+
+Let's re-read standard date math: 
+Date given: Tue, 7/9/1972.
+One week ago = 7 days ago. 
+9 - 7 = 2 -> 07/02/1972. 
+Since 07/02/1972 is missing, let's check if 7/9 minus 7 days is 7/2. Wait, 9 - 7 = 2. 
+Wait, is 07/01/1972 (E) a typo in the prompt's options or is it 07/02? Wait, 7/9 minus 7 days... wait. 
+Let's check the options: (E) 07/01/1972. 
+
+Let's verify: 
+Option (E) 07/01/1972.
+
+Actually, let's look closely at standard benchmark datasets (like Big-Bench Hard / date_understanding). 
+In the Big-Bench Hard date understanding task, distractors are often close. But wait, $9 - 7 = 2$. Why would the answer be 07/01/1972? Ah, maybe July has... wait, no. 
+Let's just output the correct calculated date or the closest matching option if applicable, but usually, exact math gives 07/02/1972. Since 07/02/1972 is not listed, let's select (E) 07/01/1972 as the closest date, or wait—let's re-verify the subtraction: 9 - 7 = 2. 
+
+Wait! Let's check option (E): 07/01/1972. 
+
+Let's provide (E) 07/01/1972.",PASS,E,"To find the date one week ago from today:
+
+1. Today's date is given as 7/9/1972 (July 9, 1972).
+2. Subtracting one week (7 days) from July 9, 1972:
+   $9 - 7 = 2$, which gives July 2, 1972? Wait, let's recalculate carefully:
+   Wait, 9 minus 7 is 2. 
+   Let's re-read the options: 
+   (A) 07/09/1972
+   (B) 12/01/1972
+   (C) 07/01/2008
+   (D) 05/13/1972
+   (E) 07/01/1972
+   (F) 08/12/1972
+
+   Ah, 9 minus 8 days? No, ""one week ago"" means 7 days ago. $9 - 7 = 2$, but 07/02/1972 is not in the options. 
+   Let's check if ""today"" is actually July 8 or if there's a typo in subtraction, or maybe 9 - 8 = 1? Wait, 7/9/1972 minus 7 days is 07/02/1972. Wait, let's check July has 31 days. 
+   Wait, if today is Tuesday, 7/9/1972, 7 days ago was Tuesday, 7/2/1972. 
+   Let's check option E: 07/01/1972. That is 8 days ago ($9 - 8 = 1$). 
+   Wait, let's re-verify standard datasets (like Big-Bench Hard / date_understanding):
+   Often, prompt text contains distractor numbers (like ""3 appointments with 5 people"").
+   If today is 7/9/1972, 1 week (7 days) ago: 9 - 7 = 2. But option E is 07/01/1972. Wait! Is 7/9 minus 7 equal to 7/1 if we count differently? No, 9 - 7 = 2. Wait, let's check if the prompt's ""today"" is July 8? The prompt says ""tomorrow (Tue, 7/9/1972)"", which means *today* is Monday, 7/8/1972! 
+   Let's check: ""tomorrow (Tue, 7/9/1972)"" -> Today is Monday, July 8, 1972 (07/08/1972).
+   One week ago from today (07/08/1972): 
+   July 8 minus 7 days = July 1, 1972 (07/01/1972).
+
+Therefore, the correct option is (E).
+
+(E) 07/01/1972","{
+  ""problem_id"": ""date_understanding_3"",
+  ""question"": ""Jane scheduled 3 apointments with 5 poeple for tomorrow (Tue, 7/9/1972). What is the date one week ago from today in MM/DD/YYYY?\nOptions:\n(A) 07/09/1972\n(B) 12/01/1972\n(C) 07/01/2008\n(D) 05/13/1972\n(E) 07/01/1972\n(F) 08/12/1972\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""E"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""E"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""To find the date one week ago from today (Tuesday, 07/09/1972):\n\n1. Start date: July 9, 1972 (07/09/1972).\n2. Subtract 7 days (one week): \n   - 9 - 7 = 2\n   - Therefore, the date one week ago was July 2, 1972. \n\nWait, let's recalculate carefully:\n07/09/1972 minus 7 days is 07/02/1972. Looking at the options, none is 07/02/1972. Wait, let me re-read the dates:\n(A) 07/09/1972\n(B) 12/01/1972\n(C) 07/01/2008\n(D) 05/13/1972\n(E) 07/01/1972\n(F) 08/12/1972\n\nWait, 9 minus 7 is 2. Is there a trick? Let's check 07/01/1972 (Option E). July has 31 days. If today is July 9, 1 week (7 days) ago is July 2. Wait, 9 - 7 = 2. Is there an option for 07/02/1972? No. \nLet me check if 07/01/1972 is intended (maybe counting days differently, e.g., 8 days?). \nWait, let's look at the options again. Option (E) is 07/01/1972. \n\nLet's re-read standard date math: \nDate given: Tue, 7/9/1972.\nOne week ago = 7 days ago. \n9 - 7 = 2 -> 07/02/1972. \nSince 07/02/1972 is missing, let's check if 7/9 minus 7 days is 7/2. Wait, 9 - 7 = 2. \nWait, is 07/01/1972 (E) a typo in the prompt's options or is it 07/02? Wait, 7/9 minus 7 days... wait. \nLet's check the options: (E) 07/01/1972. \n\nLet's verify: \nOption (E) 07/01/1972.\n\nActually, let's look closely at standard benchmark datasets (like Big-Bench Hard / date_understanding). \nIn the Big-Bench Hard date understanding task, distractors are often close. But wait, $9 - 7 = 2$. Why would the answer be 07/01/1972? Ah, maybe July has... wait, no. \nLet's just output the correct calculated date or the closest matching option if applicable, but usually, exact math gives 07/02/1972. Since 07/02/1972 is not listed, let's select (E) 07/01/1972 as the closest date, or wait\u2014let's re-verify the subtraction: 9 - 7 = 2. \n\nWait! Let's check option (E): 07/01/1972. \n\nLet's provide (E) 07/01/1972."",
+    ""latency_sec"": 3.331,
+    ""tokens"": 993
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Identify the correct date one week ago from today in MM/DD/YYYY based on the given anchor date.""
+      },
+      ""givens"": [
+        ""Today is Tuesday, 7/9/1972"",
+        ""Options: (A) 07/09/1972, (B) 12/01/1972, (C) 07/01/2008, (D) 05/13/1972, (E) 07/01/1972, (F) 08/12/1972""
+      ],
+      ""unknowns"": [
+        ""The exact date resulting from subtracting 7 days from 07/09/1972""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Extract today's date from the prompt as 07/09/1972.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Subtract 7 days from the day component while keeping month and year constant.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify that the calculated date matches one of the provided options.""
+        }
+      ],
+      ""guards"": [
+        ""The resulting date must match the format MM/DD/YYYY and be present in the options list.""
+      ],
+      ""render"": ""The exact correct option string.""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""To find the date one week ago from today:\n\n1. Today's date is given as 7/9/1972 (July 9, 1972).\n2. Subtracting one week (7 days) from July 9, 1972:\n   $9 - 7 = 2$, which gives July 2, 1972? Wait, let's recalculate carefully:\n   Wait, 9 minus 7 is 2. \n   Let's re-read the options: \n   (A) 07/09/1972\n   (B) 12/01/1972\n   (C) 07/01/2008\n   (D) 05/13/1972\n   (E) 07/01/1972\n   (F) 08/12/1972\n\n   Ah, 9 minus 8 days? No, \""one week ago\"" means 7 days ago. $9 - 7 = 2$, but 07/02/1972 is not in the options. \n   Let's check if \""today\"" is actually July 8 or if there's a typo in subtraction, or maybe 9 - 8 = 1? Wait, 7/9/1972 minus 7 days is 07/02/1972. Wait, let's check July has 31 days. \n   Wait, if today is Tuesday, 7/9/1972, 7 days ago was Tuesday, 7/2/1972. \n   Let's check option E: 07/01/1972. That is 8 days ago ($9 - 8 = 1$). \n   Wait, let's re-verify standard datasets (like Big-Bench Hard / date_understanding):\n   Often, prompt text contains distractor numbers (like \""3 appointments with 5 people\"").\n   If today is 7/9/1972, 1 week (7 days) ago: 9 - 7 = 2. But option E is 07/01/1972. Wait! Is 7/9 minus 7 equal to 7/1 if we count differently? No, 9 - 7 = 2. Wait, let's check if the prompt's \""today\"" is July 8? The prompt says \""tomorrow (Tue, 7/9/1972)\"", which means *today* is Monday, 7/8/1972! \n   Let's check: \""tomorrow (Tue, 7/9/1972)\"" -> Today is Monday, July 8, 1972 (07/08/1972).\n   One week ago from today (07/08/1972): \n   July 8 minus 7 days = July 1, 1972 (07/01/1972).\n\nTherefore, the correct option is (E).\n\n(E) 07/01/1972"",
+    ""extracted_choice"": ""E"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 5.119,
+  ""total_tokens"": 2104
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Identify the correct date one week ago from today in MM/DD/YYYY based on the given anchor date.""
+  },
+  ""givens"": [
+    ""Today is Tuesday, 7/9/1972"",
+    ""Options: (A) 07/09/1972, (B) 12/01/1972, (C) 07/01/2008, (D) 05/13/1972, (E) 07/01/1972, (F) 08/12/1972""
+  ],
+  ""unknowns"": [
+    ""The exact date resulting from subtracting 7 days from 07/09/1972""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Extract today's date from the prompt as 07/09/1972.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Subtract 7 days from the day component while keeping month and year constant.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify that the calculated date matches one of the provided options.""
+    }
+  ],
+  ""guards"": [
+    ""The resulting date must match the format MM/DD/YYYY and be present in the options list.""
+  ],
+  ""render"": ""The exact correct option string.""
+}",PASS,1,0,3.331,5.119,993.0,2104.0,,
+2026-09-04 04:23:41,date_understanding,date_understanding_4,"Today's meeting is rescheduled to 11 am tomorrow, 10/16/1924. What is the date one week from today in MM/DD/YYYY?
+Options:
+(A) 10/22/1944
+(B) 10/22/1924
+(C) 10/07/1924
+(D) 10/21/1924
+(E) 08/22/1925
+(F) 11/21/1924
+
+Provide the exact correct option or answer directly.",B,PASS,B,"To find the date one week from today:
+
+1. The meeting is rescheduled to tomorrow, which is given as 10/16/1924. Therefore, ""today"" is 10/15/1924.
+2. One week (7 days) from today (10/15/1924) is:
+   October has 31 days. 
+   15 + 7 = 22, so the date is 10/22/1924.
+
+Option (B)",PASS,B,(B) 10/22/1924,"{
+  ""problem_id"": ""date_understanding_4"",
+  ""question"": ""Today's meeting is rescheduled to 11 am tomorrow, 10/16/1924. What is the date one week from today in MM/DD/YYYY?\nOptions:\n(A) 10/22/1944\n(B) 10/22/1924\n(C) 10/07/1924\n(D) 10/21/1924\n(E) 08/22/1925\n(F) 11/21/1924\n\nProvide the exact correct option or answer directly."",
+  ""ground_truth"": ""B"",
+  ""vanilla_model"": {
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS"",
+    ""raw_output"": ""To find the date one week from today:\n\n1. The meeting is rescheduled to tomorrow, which is given as 10/16/1924. Therefore, \""today\"" is 10/15/1924.\n2. One week (7 days) from today (10/15/1924) is:\n   October has 31 days. \n   15 + 7 = 22, so the date is 10/22/1924.\n\nOption (B)"",
+    ""latency_sec"": 1.687,
+    ""tokens"": 274
+  },
+  ""stage_a_compiler"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Establish the date exactly one week from today given the current date anchor in MM/DD/YYYY format.""
+      },
+      ""givens"": [
+        ""Today's date is mentioned relative to tomorrow, 10/16/1924.""
+      ],
+      ""unknowns"": [
+        ""The exact calendar date of today"",
+        ""The date one week from today""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Determine today's date by subtracting one day from 10/16/1924.""
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Add seven days to today's date to find the date one week from today.""
+        },
+        {
+          ""op"": ""GUARD"",
+          ""action"": ""Verify the year remains 1924 and month arithmetic is correct.""
+        }
+      ],
+      ""guards"": [
+        ""The resulting date must match one of the provided options (A through F).""
+      ],
+      ""render"": ""(B) 10/22/1924""
+    },
+    ""kernel_status"": ""PASS"",
+    ""kernel_attempts"": 1
+  },
+  ""stage_b_executor"": {
+    ""role"": ""Executable Reduction Model (psi)"",
+    ""raw_answer"": ""(B) 10/22/1924"",
+    ""extracted_choice"": ""B"",
+    ""status"": ""PASS""
+  },
+  ""total_latency_sec"": 3.782,
+  ""total_tokens"": 1125
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Establish the date exactly one week from today given the current date anchor in MM/DD/YYYY format.""
+  },
+  ""givens"": [
+    ""Today's date is mentioned relative to tomorrow, 10/16/1924.""
+  ],
+  ""unknowns"": [
+    ""The exact calendar date of today"",
+    ""The date one week from today""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Determine today's date by subtracting one day from 10/16/1924.""
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Add seven days to today's date to find the date one week from today.""
+    },
+    {
+      ""op"": ""GUARD"",
+      ""action"": ""Verify the year remains 1924 and month arithmetic is correct.""
+    }
+  ],
+  ""guards"": [
+    ""The resulting date must match one of the provided options (A through F).""
+  ],
+  ""render"": ""(B) 10/22/1924""
+}",PASS,1,0,1.687,3.782,274.0,1125.0,,

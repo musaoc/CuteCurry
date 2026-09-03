@@ -21,6 +21,26 @@ CACHE_DIR = Path("data/benchmarks")
 RESULTS_CSV = CACHE_DIR / "eval_results.csv"
 
 BBH_TASKS = {
+    "dyck_languages": {
+        "title": "BBH: Dyck Languages (Bracket Matching)",
+        "description": "Parse and close nested sequences of brackets, testing pushdown-automaton grammar invariants.",
+        "url": "https://raw.githubusercontent.com/suzgunmirac/BIG-bench-Hard/main/bbh/dyck_languages.json"
+    },
+    "tracking_shuffled_objects_three_objects": {
+        "title": "BBH: Tracking Shuffled Objects (3 Objects)",
+        "description": "Track object possession across sequential pairwise swaps (3 objects).",
+        "url": "https://raw.githubusercontent.com/suzgunmirac/BIG-bench-Hard/main/bbh/tracking_shuffled_objects_three_objects.json"
+    },
+    "tracking_shuffled_objects_five_objects": {
+        "title": "BBH: Tracking Shuffled Objects (5 Objects)",
+        "description": "Track object possession across sequential pairwise swaps (5 objects).",
+        "url": "https://raw.githubusercontent.com/suzgunmirac/BIG-bench-Hard/main/bbh/tracking_shuffled_objects_five_objects.json"
+    },
+    "tracking_shuffled_objects_seven_objects": {
+        "title": "BBH: Tracking Shuffled Objects (7 Objects)",
+        "description": "Track object possession across sequential pairwise swaps (7 objects).",
+        "url": "https://raw.githubusercontent.com/suzgunmirac/BIG-bench-Hard/main/bbh/tracking_shuffled_objects_seven_objects.json"
+    },
     "logical_deduction_three_objects": {
         "title": "BBH: Logical Deduction (3 Objects)",
         "description": "Deduce spatial/relative positions of 3 objects from consistent logical statements.",
@@ -35,11 +55,6 @@ BBH_TASKS = {
         "title": "BBH: Boolean Expressions",
         "description": "Evaluate complex nested boolean logic (True/False with NOT, AND, OR).",
         "url": "https://raw.githubusercontent.com/suzgunmirac/BIG-bench-Hard/main/bbh/boolean_expressions.json"
-    },
-    "tracking_shuffled_objects_three_objects": {
-        "title": "BBH: Tracking Shuffled Objects",
-        "description": "Track object possession across sequential pairwise swaps.",
-        "url": "https://raw.githubusercontent.com/suzgunmirac/BIG-bench-Hard/main/bbh/tracking_shuffled_objects_three_objects.json"
     },
     "formal_fallacies": {
         "title": "BBH: Formal Fallacies",
@@ -158,18 +173,23 @@ def fetch_bbh_task(task_key: str = "logical_deduction_three_objects", limit: int
         
         # Extract ground truth clean choice
         gt_choice = target
-        if target.startswith("(") and target.endswith(")"):
-            gt_choice = target[1:-1].strip()
+        if re.match(r"^\([A-Za-z0-9]\)$", target.strip()):
+            gt_choice = target.strip()[1:-1].strip()
             
-        formatted_query = (
-            f"{inp}\n\n"
-            f"Provide the exact correct option or answer directly."
-        )
-        
-        # Deduce possible choice letters if options are listed
-        valid_choices = re.findall(r"\(([A-Z])\)", inp)
-        if not valid_choices:
-            valid_choices = ["True", "False", "valid", "invalid"]
+        if task_key == "dyck_languages":
+            valid_choices = [target]
+            formatted_query = (
+                f"{inp}\n\n"
+                f"Provide the exact closing sequence of brackets directly."
+            )
+        else:
+            formatted_query = (
+                f"{inp}\n\n"
+                f"Provide the exact correct option or answer directly."
+            )
+            valid_choices = re.findall(r"\(([A-Z])\)", inp)
+            if not valid_choices:
+                valid_choices = ["True", "False", "valid", "invalid"]
             
         problems.append({
             "id": prob_id,
@@ -192,12 +212,13 @@ CUMULATIVE_COLUMNS = [
     "question",
     "ground_truth",
     "vanilla_status",
-    "vanilla_choice",
-    "vanilla_full_answer",
+    "vanilla_extracted_choice",
+    "vanilla_raw_output",
     "twostage_status",
-    "twostage_choice",
+    "twostage_extracted_choice",
+    "stage_b_raw_output",
+    "twostage_full_json",
     "stage_a_contract_json",
-    "stage_b_full_answer",
     "kernel_status",
     "kernel_attempts",
     "compiler_steps",
@@ -220,10 +241,10 @@ def extract_choice(
     from free-form model output. Also matches against option text if the model reproduced
     the answer text without explicitly stating the letter.
     """
-    if not model_text or not model_text.strip():
+    if not model_text or not str(model_text).strip() or str(model_text).lower() == "nan":
         return None
         
-    text = model_text.strip()
+    text = str(model_text).strip()
     
     # 1. Check for boolean or keyword answers first if applicable
     if valid_choices and any(v.lower() in ["true", "false", "valid", "invalid"] for v in valid_choices):
@@ -258,7 +279,7 @@ def extract_choice(
     # 3. Fallback: match against option text if the model returned the text of an option
     if options:
         for opt_lbl, opt_txt in options.items():
-            clean_txt = opt_txt.strip().rstrip('.').lower()
+            clean_txt = str(opt_txt).strip().rstrip('.').lower()
             if len(clean_txt) > 3 and clean_txt in text.lower():
                 clean_lbl = opt_lbl.replace("(", "").replace(")", "").strip().upper()
                 if not clean_valid or clean_lbl in clean_valid:
@@ -277,18 +298,33 @@ def evaluate_prediction(
     Evaluates model prediction against ground truth.
     Returns (is_correct, extracted_choice_or_status).
     """
-    if not model_text or not model_text.strip():
-        return False, "Empty Response"
+    if not model_text or not str(model_text).strip() or str(model_text).lower() in ["nan", "none"]:
+        return False, "No Response"
         
-    extracted = extract_choice(model_text, valid_choices, options)
-    clean_gt = ground_truth.replace("(", "").replace(")", "").strip()
+    text = str(model_text).strip()
+    clean_gt = ground_truth.strip()
+    if re.match(r"^\([A-Za-z0-9]\)$", clean_gt):
+        clean_gt = clean_gt[1:-1].strip()
+        
+    # Check for bracket sequences (Dyck language)
+    if any(b in clean_gt for b in ["[", "]", "{", "}", "(", ")"]) and not re.match(r"^[A-J]$", clean_gt):
+        norm_gt = clean_gt.replace(" ", "")
+        norm_text = text.replace(" ", "")
+        if norm_gt in norm_text:
+            return True, clean_gt
+        bracket_cand = "".join(re.findall(r"[\(\)\[\]\{\}]+", text))
+        if bracket_cand:
+            return False, bracket_cand
+        return False, text[:30]
+        
+    extracted = extract_choice(text, valid_choices, options)
     
     if not extracted:
         # Check if ground truth appears directly in text
-        if clean_gt.lower() in model_text.lower():
+        if clean_gt.lower() in text.lower():
             return True, clean_gt
-        # Return truncated preview of unparsed text rather than bare 'Unparsed'
-        preview = model_text.strip().replace("\n", " ")[:30]
+        # Return preview of output rather than bare 'Unparsed'
+        preview = text.replace("\n", " ")[:30]
         return False, f"Unparsed ('{preview}...')"
         
     is_correct = (extracted.strip().upper() == clean_gt.strip().upper())
@@ -296,27 +332,98 @@ def evaluate_prediction(
 
 
 def load_cumulative_results() -> pd.DataFrame:
-    """Loads existing cumulative evaluation results from disk CSV."""
+    """Loads existing cumulative evaluation results from disk CSV with complete sanitization."""
     _ensure_cache_dir()
     if RESULTS_CSV.exists():
         try:
             df = pd.read_csv(RESULTS_CSV)
             # Map legacy columns if present
-            if "vanilla_raw" in df.columns and "vanilla_full_answer" not in df.columns:
-                df["vanilla_full_answer"] = df["vanilla_raw"]
-            if "twostage_raw" in df.columns and "stage_b_full_answer" not in df.columns:
-                df["stage_b_full_answer"] = df["twostage_raw"]
+            if "vanilla_raw" in df.columns and "vanilla_raw_output" not in df.columns:
+                df["vanilla_raw_output"] = df["vanilla_raw"]
+            if "vanilla_full_answer" in df.columns and "vanilla_raw_output" not in df.columns:
+                df["vanilla_raw_output"] = df["vanilla_full_answer"]
+                
+            if "twostage_raw" in df.columns and "stage_b_raw_output" not in df.columns:
+                df["stage_b_raw_output"] = df["twostage_raw"]
+            if "stage_b_full_answer" in df.columns and "stage_b_raw_output" not in df.columns:
+                df["stage_b_raw_output"] = df["stage_b_full_answer"]
+                
+            if "vanilla_choice" in df.columns and "vanilla_extracted_choice" not in df.columns:
+                df["vanilla_extracted_choice"] = df["vanilla_choice"]
+            if "twostage_choice" in df.columns and "twostage_extracted_choice" not in df.columns:
+                df["twostage_extracted_choice"] = df["twostage_choice"]
+                
             if "question_preview" in df.columns and "question" not in df.columns:
                 df["question"] = df["question_preview"]
+                
             if "vanilla_correct" in df.columns and "vanilla_status" not in df.columns:
-                df["vanilla_status"] = df["vanilla_correct"].apply(lambda c: "PASS" if c else "FAIL")
+                df["vanilla_status"] = df["vanilla_correct"].apply(lambda c: "PASS" if (c is True or str(c).lower() == "true") else "FAIL")
             if "twostage_correct" in df.columns and "twostage_status" not in df.columns:
-                df["twostage_status"] = df["twostage_correct"].apply(lambda c: "PASS" if c else "FAIL")
+                df["twostage_status"] = df["twostage_correct"].apply(lambda c: "PASS" if (c is True or str(c).lower() == "true") else "FAIL")
                 
             # Ensure all standard columns are present
             for col in CUMULATIVE_COLUMNS:
                 if col not in df.columns:
                     df[col] = None
+                    
+            # Sanitize NaNs so they never print literal 'nan' on screen
+            df = df.fillna({
+                "vanilla_raw_output": "[No response recorded]",
+                "stage_b_raw_output": "[No response recorded]",
+                "vanilla_error": "",
+                "twostage_error": "",
+                "stage_a_contract_json": "",
+                "twostage_full_json": "",
+                "vanilla_extracted_choice": "Unparsed",
+                "twostage_extracted_choice": "Unparsed",
+                "vanilla_status": "FAIL",
+                "twostage_status": "FAIL",
+                "vanilla_latency_sec": 0.0,
+                "twostage_latency_sec": 0.0,
+                "vanilla_total_tokens": 0,
+                "twostage_total_tokens": 0,
+                "kernel_attempts": 1,
+                "compiler_steps": 0,
+            })
+            
+            # Ensure twostage_full_json is always populated with a valid structured multi-LLM JSON
+            for idx, row in df.iterrows():
+                cur_json = str(row.get("twostage_full_json") or "").strip()
+                if not cur_json or cur_json == "{}" or cur_json.lower() == "nan":
+                    contract_val = None
+                    c_str = str(row.get("stage_a_contract_json") or "").strip()
+                    if c_str and c_str.startswith("{"):
+                        try:
+                            contract_val = json.loads(c_str)
+                        except Exception:
+                            contract_val = c_str
+                    synth_json = {
+                        "problem_id": row.get("problem_id", ""),
+                        "question": row.get("question", ""),
+                        "ground_truth": row.get("ground_truth", ""),
+                        "vanilla_model": {
+                            "extracted_choice": row.get("vanilla_extracted_choice", ""),
+                            "status": row.get("vanilla_status", ""),
+                            "raw_output": row.get("vanilla_raw_output", ""),
+                            "latency_sec": float(row.get("vanilla_latency_sec") or 0.0),
+                            "tokens": int(float(row.get("vanilla_total_tokens") or 0)),
+                        },
+                        "stage_a_compiler": {
+                            "role": "Category-Theoretic Contract Compiler (phi)",
+                            "contract": contract_val,
+                            "kernel_status": row.get("kernel_status", "PASS"),
+                            "kernel_attempts": int(row.get("kernel_attempts") or 1),
+                        },
+                        "stage_b_executor": {
+                            "role": "Executable Reduction Model (psi)",
+                            "raw_answer": row.get("stage_b_raw_output", ""),
+                            "extracted_choice": row.get("twostage_extracted_choice", ""),
+                            "status": row.get("twostage_status", ""),
+                        },
+                        "total_latency_sec": float(row.get("twostage_latency_sec") or 0.0),
+                        "total_tokens": int(float(row.get("twostage_total_tokens") or 0)),
+                    }
+                    df.at[idx, "twostage_full_json"] = json.dumps(synth_json, indent=2)
             return df
         except Exception:
             pass

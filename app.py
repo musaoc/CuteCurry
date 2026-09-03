@@ -404,10 +404,13 @@ with tab_standard:
     
     benchmark_options = {
         "ARC-Challenge": "AI2 ARC-Challenge (Science & Deductive Reasoning)",
+        "dyck_languages": "BBH: Dyck Languages (Bracket Matching)",
+        "tracking_shuffled_objects_three_objects": "BBH: Tracking Shuffled Objects (3 Objects)",
+        "tracking_shuffled_objects_five_objects": "BBH: Tracking Shuffled Objects (5 Objects)",
+        "tracking_shuffled_objects_seven_objects": "BBH: Tracking Shuffled Objects (7 Objects)",
         "logical_deduction_three_objects": "BBH: Logical Deduction (3 Objects)",
         "date_understanding": "BBH: Date Understanding (Temporal Math)",
         "boolean_expressions": "BBH: Boolean Expressions (Nested Logic)",
-        "tracking_shuffled_objects_three_objects": "BBH: Tracking Shuffled Objects (Permutations)",
         "formal_fallacies": "BBH: Formal Fallacies (Valid vs Fallacious)",
     }
     
@@ -565,6 +568,29 @@ with tab_standard:
                 v_status = "PASS" if v_corr else ("ERROR" if (v_err or not v_ans) else "FAIL")
                 ts_status = "PASS" if ts_corr else ("ERROR" if (ts_err or not ts_ans) else "FAIL")
                 
+                full_ts_payload = {
+                    "stage_a": {
+                        "success": stage_a.get("success", False),
+                        "attempts": stage_a.get("attempts", 1),
+                        "compiler_latency_sec": stage_a.get("latency", 0.0),
+                        "compiler_tokens": stage_a.get("tokens", {}),
+                        "contract": contract.model_dump() if (contract and hasattr(contract, "model_dump")) else None,
+                        "validation_history": stage_a.get("validation_history", []),
+                        "error": stage_a.get("error"),
+                    },
+                    "stage_b": {
+                        "success": stage_b.get("success", False),
+                        "executor_latency_sec": stage_b.get("execution_latency", 0.0),
+                        "executor_tokens": stage_b.get("tokens", {}),
+                        "raw_answer": ts_ans,
+                        "error": stage_b.get("error"),
+                    },
+                    "total_latency_sec": dual_res["two_stage"].get("total_latency", 0.0),
+                    "total_tokens": dual_res["two_stage"]["tokens"].get("total_tokens", 0),
+                    "extracted_choice": ts_choice,
+                    "status": ts_status,
+                }
+                
                 new_rows.append({
                     "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
                     "benchmark": chosen_bench_key,
@@ -572,12 +598,13 @@ with tab_standard:
                     "question": prob["query"],
                     "ground_truth": gt,
                     "vanilla_status": v_status,
-                    "vanilla_choice": v_choice,
-                    "vanilla_full_answer": v_ans if v_ans else f"ERROR: {v_err}",
+                    "vanilla_extracted_choice": v_choice,
+                    "vanilla_raw_output": v_ans if v_ans else f"[API Error: {v_err}]",
                     "twostage_status": ts_status,
-                    "twostage_choice": ts_choice,
+                    "twostage_extracted_choice": ts_choice,
+                    "stage_b_raw_output": ts_ans if ts_ans else f"[Execution Error: {ts_err}]",
+                    "twostage_full_json": json.dumps(dual_res["two_stage"].get("multi_llm_json", full_ts_payload), default=str, indent=2),
                     "stage_a_contract_json": contract_json,
-                    "stage_b_full_answer": ts_ans if ts_ans else f"ERROR: {ts_err}",
                     "kernel_status": "PASS" if stage_a.get("success") else "REJECTED",
                     "kernel_attempts": stage_a.get("attempts", 1),
                     "compiler_steps": steps_count,
@@ -616,12 +643,12 @@ with tab_standard:
         
         # Calculate Pass/Fail metrics
         if "vanilla_status" in cum_df.columns:
-            v_correct_total = int((cum_df["vanilla_status"] == "PASS").sum())
+            v_correct_total = int((cum_df["vanilla_status"].astype(str).str.upper() == "PASS").sum())
         else:
             v_correct_total = int(cum_df.get("vanilla_correct", 0).sum())
             
         if "twostage_status" in cum_df.columns:
-            ts_correct_total = int((cum_df["twostage_status"] == "PASS").sum())
+            ts_correct_total = int((cum_df["twostage_status"].astype(str).str.upper() == "PASS").sum())
         else:
             ts_correct_total = int(cum_df.get("twostage_correct", 0).sum())
             
@@ -631,13 +658,15 @@ with tab_standard:
         
         lat_col_v = "vanilla_latency_sec" if "vanilla_latency_sec" in cum_df.columns else "vanilla_latency"
         lat_col_ts = "twostage_latency_sec" if "twostage_latency_sec" in cum_df.columns else "twostage_latency"
-        avg_v_lat = cum_df[lat_col_v].dropna().mean() if lat_col_v in cum_df.columns else 0.0
-        avg_ts_lat = cum_df[lat_col_ts].dropna().mean() if lat_col_ts in cum_df.columns else 0.0
+        avg_v_lat = cum_df[lat_col_v].dropna().replace(0, float('nan')).mean()
+        avg_ts_lat = cum_df[lat_col_ts].dropna().replace(0, float('nan')).mean()
+        avg_v_lat_str = f"{avg_v_lat:.1f}s" if pd.notna(avg_v_lat) else "N/A"
+        avg_ts_lat_str = f"{avg_ts_lat:.1f}s" if pd.notna(avg_ts_lat) else "N/A"
         
         tok_col_v = "vanilla_total_tokens" if "vanilla_total_tokens" in cum_df.columns else "vanilla_tokens"
         tok_col_ts = "twostage_total_tokens" if "twostage_total_tokens" in cum_df.columns else "twostage_tokens"
-        avg_v_tok = cum_df[tok_col_v].dropna().mean() if tok_col_v in cum_df.columns else 0.0
-        avg_ts_tok = cum_df[tok_col_ts].dropna().mean() if tok_col_ts in cum_df.columns else 0.0
+        avg_v_tok = cum_df[tok_col_v].dropna().replace(0, float('nan')).mean()
+        avg_ts_tok = cum_df[tok_col_ts].dropna().replace(0, float('nan')).mean()
         
         m_col1, m_col2, m_col3, m_col4, m_col5 = st.columns(5)
         with m_col1:
@@ -649,7 +678,7 @@ with tab_standard:
         with m_col4:
             st.metric("Accuracy Advantage (Δ)", f"{delta_acc:+.1f}%", delta_color="normal" if delta_acc >= 0 else "inverse")
         with m_col5:
-            st.metric("Latency Ratio", f"{avg_ts_lat:.1f}s vs {avg_v_lat:.1f}s", help="Average Two-Stage latency vs Vanilla latency")
+            st.metric("Latency Ratio", f"{avg_ts_lat_str} vs {avg_v_lat_str}", help="Average Two-Stage latency vs Vanilla latency")
             
         # Display Interactive Cumulative Table with Full Answers
         st.markdown("##### **Cumulative Evaluation Records (Full Answers Included in CSV)**")
@@ -657,14 +686,14 @@ with tab_standard:
             "benchmark",
             "problem_id",
             "ground_truth",
-            "vanilla_choice",
+            "vanilla_extracted_choice",
             "vanilla_status",
-            "twostage_choice",
+            "twostage_extracted_choice",
             "twostage_status",
             lat_col_v,
             lat_col_ts,
-            "vanilla_full_answer",
-            "stage_b_full_answer",
+            "vanilla_raw_output",
+            "stage_b_raw_output",
         ]
         available_display_cols = [c for c in display_cols if c in cum_df.columns]
         st.dataframe(cum_df[available_display_cols], use_container_width=True)
@@ -682,47 +711,84 @@ with tab_standard:
         # Deep Diagnostic Drilldown
         st.markdown("##### **Deep Case-by-Case Inspector**")
         for r_idx, row in cum_df.iterrows():
-            v_stat = row.get("vanilla_status") or ("PASS" if row.get("vanilla_correct") else "FAIL")
-            ts_stat = row.get("twostage_status") or ("PASS" if row.get("twostage_correct") else "FAIL")
+            v_stat = str(row.get("vanilla_status", "")).strip().upper()
+            ts_stat = str(row.get("twostage_status", "")).strip().upper()
             
             v_badge = "✅ PASS" if v_stat == "PASS" else ("⚠️ ERROR" if v_stat == "ERROR" else "❌ FAIL")
             ts_badge = "✅ PASS" if ts_stat == "PASS" else ("⚠️ ERROR" if ts_stat == "ERROR" else "❌ FAIL")
             
             with st.expander(
-                f"#{r_idx+1} [{row.get('benchmark')}]: {row.get('problem_id')} | Vanilla: {v_badge} | Two-Stage: {ts_badge}",
+                f"#{r_idx+1} [{row.get('benchmark', '')}]: {row.get('problem_id', '')} | Vanilla: {v_badge} | Two-Stage: {ts_badge}",
                 expanded=False
             ):
-                q_text = row.get("question") or row.get("question_preview")
+                q_text = row.get("question") or row.get("question_preview") or ""
                 st.markdown(f"**Question:**\n```text\n{q_text}\n```")
-                st.markdown(f"**Ground Truth Target:** `{row.get('ground_truth')}`")
+                st.markdown(f"**Ground Truth Target:** `{row.get('ground_truth', '')}`")
                 
                 col_d_v, col_d_ts = st.columns(2)
                 with col_d_v:
-                    st.markdown(f"**Vanilla Model Output (Choice: `{row.get('vanilla_choice')}` | {v_badge})**")
-                    ans_v = row.get("vanilla_full_answer") or row.get("vanilla_raw") or "No response"
+                    v_choice = row.get("vanilla_extracted_choice") or row.get("vanilla_choice") or "Unparsed"
+                    st.markdown(f"**Vanilla Model Output (Choice: `{v_choice}` | {v_badge})**")
+                    
+                    ans_v = row.get("vanilla_raw_output") or row.get("vanilla_full_answer") or row.get("vanilla_raw")
+                    if pd.isna(ans_v) or str(ans_v).strip() == "" or str(ans_v).lower() == "nan":
+                        ans_v = "[No response recorded]"
                     st.code(str(ans_v), language="text")
-                    lat_v = row.get("vanilla_latency_sec") or row.get("vanilla_latency", 0)
-                    tok_v = row.get("vanilla_total_tokens") or row.get("vanilla_tokens", 0)
-                    st.caption(f"Latency: {lat_v}s | Tokens: {tok_v}")
-                    if row.get("vanilla_error"):
-                        st.error(f"Error: {row.get('vanilla_error')}")
+                    
+                    lat_v = row.get("vanilla_latency_sec") if pd.notna(row.get("vanilla_latency_sec")) else row.get("vanilla_latency", 0)
+                    lat_v_num = float(lat_v) if (pd.notna(lat_v) and str(lat_v).lower() != "nan" and float(lat_v) > 0) else None
+                    lat_v_label = f"{lat_v_num:.2f}s" if lat_v_num is not None else "N/A"
+                    
+                    tok_v = row.get("vanilla_total_tokens") if pd.notna(row.get("vanilla_total_tokens")) else row.get("vanilla_tokens", 0)
+                    tok_v_num = int(float(tok_v)) if (pd.notna(tok_v) and str(tok_v).lower() != "nan" and float(tok_v) > 0) else None
+                    tok_v_label = f"{tok_v_num}" if tok_v_num is not None else "N/A"
+                    
+                    st.caption(f"Latency: {lat_v_label} | Tokens: {tok_v_label}")
+                    
+                    v_err = row.get("vanilla_error")
+                    if pd.notna(v_err) and str(v_err).strip() and str(v_err).lower() not in ["nan", "none"]:
+                        st.error(f"Error: {v_err}")
                         
                 with col_d_ts:
-                    st.markdown(f"**Two-Stage Engine Output (Choice: `{row.get('twostage_choice')}` | {ts_badge})**")
-                    ans_ts = row.get("stage_b_full_answer") or row.get("twostage_raw") or "No response"
+                    ts_choice = row.get("twostage_extracted_choice") or row.get("twostage_choice") or "Unparsed"
+                    st.markdown(f"**Two-Stage Engine Output (Choice: `{ts_choice}` | {ts_badge})**")
+                    
+                    ans_ts = row.get("stage_b_raw_output") or row.get("stage_b_full_answer") or row.get("twostage_raw")
+                    if pd.isna(ans_ts) or str(ans_ts).strip() == "" or str(ans_ts).lower() == "nan":
+                        ans_ts = "[No response recorded]"
                     st.code(str(ans_ts), language="text")
-                    lat_ts = row.get("twostage_latency_sec") or row.get("twostage_latency", 0)
-                    tok_ts = row.get("twostage_total_tokens") or row.get("twostage_tokens", 0)
-                    st.caption(f"Total Latency: {lat_ts}s | Total Tokens: {tok_ts} | Steps: {row.get('compiler_steps', 0)}")
-                    if row.get("twostage_error"):
-                        st.error(f"Error: {row.get('twostage_error')}")
+                    
+                    lat_ts = row.get("twostage_latency_sec") if pd.notna(row.get("twostage_latency_sec")) else row.get("twostage_latency", 0)
+                    lat_ts_num = float(lat_ts) if (pd.notna(lat_ts) and str(lat_ts).lower() != "nan" and float(lat_ts) > 0) else None
+                    lat_ts_label = f"{lat_ts_num:.2f}s" if lat_ts_num is not None else "N/A"
+                    
+                    tok_ts = row.get("twostage_total_tokens") if pd.notna(row.get("twostage_total_tokens")) else row.get("twostage_tokens", 0)
+                    tok_ts_num = int(float(tok_ts)) if (pd.notna(tok_ts) and str(tok_ts).lower() != "nan" and float(tok_ts) > 0) else None
+                    tok_ts_label = f"{tok_ts_num}" if tok_ts_num is not None else "N/A"
+                    
+                    steps = row.get("compiler_steps", 0)
+                    steps_num = int(float(steps)) if (pd.notna(steps) and str(steps).lower() != "nan") else 0
+                    
+                    st.caption(f"Total Latency: {lat_ts_label} | Total Tokens: {tok_ts_label} | Steps: {steps_num}")
+                    
+                    ts_err = row.get("twostage_error")
+                    if pd.notna(ts_err) and str(ts_err).strip() and str(ts_err).lower() not in ["nan", "none"]:
+                        st.error(f"Error: {ts_err}")
                         
                 # Model A Reasoning Contract Inspector
                 contract_json = row.get("stage_a_contract_json")
-                if contract_json and pd.notna(contract_json) and str(contract_json).strip():
-                    with st.expander("🔍 Inspect Model A Reasoning Contract (Z_Q) & Kernel Status", expanded=False):
-                        st.markdown(f"- **Kernel Status:** `{row.get('kernel_status', 'PASS')}` ({row.get('kernel_attempts', 1)} attempt(s))")
+                if pd.notna(contract_json) and str(contract_json).strip() and str(contract_json).lower() not in ["nan", "none", "{}"]:
+                    with st.expander("🔍 Inspect Model A Reasoning Contract (Z_Q)", expanded=False):
+                        k_status = row.get("kernel_status", "PASS")
+                        k_att = row.get("kernel_attempts", 1)
+                        st.markdown(f"- **Kernel Status:** `{k_status}` ({k_att} attempt(s))")
                         st.code(str(contract_json), language="json")
+                        
+                # Complete Two-Stage Payload JSON (User explicitly requested!)
+                full_json = row.get("twostage_full_json")
+                if pd.notna(full_json) and str(full_json).strip() and str(full_json).lower() not in ["nan", "none", "{}"]:
+                    with st.expander("📦 Complete Two-Stage Execution JSON (All LLM Outputs & Traces)", expanded=False):
+                        st.code(str(full_json), language="json")
     else:
         st.info("No benchmark questions evaluated yet. Select a benchmark and click 'Run Next Batch' above.")
 

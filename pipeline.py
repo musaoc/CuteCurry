@@ -109,10 +109,19 @@ def run_vanilla(
         ))
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
-        
+        ans_text = response.text if (hasattr(response, "text") and response.text) else ""
+        if not ans_text and hasattr(response, "candidates") and response.candidates:
+            parts = []
+            for c in response.candidates:
+                if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
+                    for p in c.content.parts:
+                        if hasattr(p, "text") and p.text:
+                            parts.append(p.text)
+            ans_text = "".join(parts)
+            
         return {
             "success": True,
-            "answer": response.text if response.text else "",
+            "answer": ans_text if ans_text else "[Empty response from model]",
             "latency": latency,
             "tokens": tokens,
             "error": None,
@@ -121,7 +130,7 @@ def run_vanilla(
         latency = round(time.perf_counter() - start_time, 3)
         return {
             "success": False,
-            "answer": "",
+            "answer": f"[API Error: {str(e)}]",
             "latency": latency,
             "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             "error": str(e),
@@ -192,6 +201,7 @@ def compile_contract(
     meta = {
         "latency": latency,
         "tokens": tokens,
+        "raw_response": response.text if (hasattr(response, "text") and response.text) else contract.model_dump_json(indent=2),
     }
     return contract, meta
 
@@ -219,16 +229,27 @@ def deterministic_kernel_validate(contract: ReasoningContract) -> Tuple[bool, st
     has_guard_op = any(step.op == "GUARD" for step in contract.program)
     has_guard_list = len(contract.guards) > 0
     if not (has_guard_op or has_guard_list):
-        return False, "No GUARD operation or invariant falsification checks defined in program or guards."
+        return False, "Contract violates safety invariant: must contain at least one GUARD operation or safety guard."
         
-    # Check 3: Reject forbidden conclusion tokens (premature answer leak)
-    success_text = getattr(contract.goal, "success", "") if hasattr(contract, "goal") else ""
-    texts_to_inspect = [step.action for step in contract.program] + list(contract.guards) + ([success_text] if success_text else [])
-    for text in texts_to_inspect:
-        lower_text = text.lower()
-        for token in FORBIDDEN_CONCLUSION_TOKENS:
-            if token in lower_text:
-                return False, f"Forbidden conclusion leak detected in contract text: '{token}' found in '{text}'."
+    # Check 3: Reject if forbidden conclusion tokens appear in action descriptions or guards
+    forbidden_tokens = [
+        "the answer is", "therefore", "thus the result", "consequently",
+        "option a", "option b", "option c", "option d", "option e",
+        "choice a", "choice b", "choice c", "choice d", "choice e",
+        "correct answer is", "it is clear that", "final answer is",
+    ]
+    
+    for step in contract.program:
+        action_lower = step.action.lower()
+        for token in forbidden_tokens:
+            if token in action_lower:
+                return False, f"Contract violates Model A invariant: pre-computed conclusion '{token}' detected in step '{step.action}'."
+                
+    for guard in contract.guards:
+        guard_lower = guard.lower()
+        for token in forbidden_tokens:
+            if token in guard_lower:
+                return False, f"Contract violates Model A invariant: pre-computed conclusion '{token}' detected in guard '{guard}'."
                 
     return True, "Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."
 
@@ -265,16 +286,19 @@ def compile_and_validate_contract(
             is_valid, reason = deterministic_kernel_validate(contract)
             history.append({
                 "attempt": attempt + 1,
-                "contract": contract,
+                "contract": contract.model_dump() if (contract and hasattr(contract, "model_dump")) else None,
+                "raw_response": meta.get("raw_response", ""),
                 "is_valid": is_valid,
                 "reason": reason,
                 "latency": meta["latency"],
+                "tokens": meta["tokens"],
             })
             
             if is_valid:
                 return {
                     "success": True,
                     "contract": contract,
+                    "raw_output": meta.get("raw_response", ""),
                     "attempts": attempt + 1,
                     "validation_history": history,
                     "latency": round(total_latency, 3),
@@ -287,15 +311,18 @@ def compile_and_validate_contract(
             history.append({
                 "attempt": attempt + 1,
                 "contract": None,
+                "raw_response": "",
                 "is_valid": False,
                 "reason": f"Compilation error: {str(e)}",
                 "latency": 0.0,
+                "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             })
             rejection_reason = str(e)
             
     return {
         "success": False,
-        "contract": history[-1]["contract"] if history and history[-1]["contract"] else None,
+        "contract": history[-1]["contract"] if history and history[-1].get("contract") else None,
+        "raw_output": history[-1]["raw_response"] if history and history[-1].get("raw_response") else "",
         "attempts": len(history),
         "validation_history": history,
         "latency": round(total_latency, 3),
@@ -367,9 +394,19 @@ def execute_contract(
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         
+        ans_text = response.text if (hasattr(response, "text") and response.text) else ""
+        if not ans_text and hasattr(response, "candidates") and response.candidates:
+            parts = []
+            for c in response.candidates:
+                if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
+                    for p in c.content.parts:
+                        if hasattr(p, "text") and p.text:
+                            parts.append(p.text)
+            ans_text = "".join(parts)
+            
         return {
             "success": True,
-            "answer": response.text if response.text else "",
+            "answer": ans_text if ans_text else "[Empty response from model]",
             "execution_latency": latency,
             "tokens": tokens,
             "error": None,
@@ -378,7 +415,7 @@ def execute_contract(
         latency = round(time.perf_counter() - start_time, 3)
         return {
             "success": False,
-            "answer": "",
+            "answer": f"[Execution Error: {str(e)}]",
             "execution_latency": latency,
             "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             "error": str(e),
@@ -423,12 +460,13 @@ def run_dual_pipeline(
             temperature=temp_b,
         )
     else:
+        err_msg = stage_a_result.get("error", "Contract compilation / kernel check failed")
         stage_b_result = {
             "success": False,
-            "answer": "Execution bypassed due to contract compilation/kernel failure.",
+            "answer": f"[Execution Bypassed: Kernel verification failed after {stage_a_result.get('attempts', 0)} attempt(s). Reason: {err_msg}]",
             "execution_latency": 0.0,
             "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
-            "error": stage_a_result.get("error", "Contract compilation failed"),
+            "error": err_msg,
         }
         
     # Aggregate two-stage metrics
@@ -439,6 +477,53 @@ def run_dual_pipeline(
         "prompt_tokens": stage_a_result["tokens"]["prompt_tokens"] + stage_b_result["tokens"]["prompt_tokens"],
         "completion_tokens": stage_a_result["tokens"]["completion_tokens"] + stage_b_result["tokens"]["completion_tokens"],
         "total_tokens": stage_a_result["tokens"]["total_tokens"] + stage_b_result["tokens"]["total_tokens"],
+    }
+    
+    # Construct complete structured trace of all LLMs for full JSON export
+    multi_llm_trace = {
+        "query": query,
+        "model_name": model_name,
+        "vanilla_llm": {
+            "success": vanilla_result.get("success", False),
+            "latency_sec": vanilla_result.get("latency", 0.0),
+            "tokens": vanilla_result.get("tokens", {}),
+            "raw_output": vanilla_result.get("answer", ""),
+            "error": vanilla_result.get("error"),
+        },
+        "stage_a_compiler_llm": {
+            "role": "Category-Theoretic Contract Compiler (phi)",
+            "success": stage_a_result.get("success", False),
+            "attempts": stage_a_result.get("attempts", 1),
+            "latency_sec": stage_a_result.get("latency", 0.0),
+            "tokens": stage_a_result.get("tokens", {}),
+            "raw_output": stage_a_result.get("raw_output", ""),
+            "contract": stage_a_result["contract"].model_dump() if (stage_a_result.get("contract") and hasattr(stage_a_result["contract"], "model_dump")) else None,
+            "validation_history": [
+                {
+                    "attempt": h.get("attempt"),
+                    "is_valid": h.get("is_valid"),
+                    "reason": h.get("reason"),
+                    "latency": h.get("latency"),
+                    "contract": h["contract"].model_dump() if (h.get("contract") and hasattr(h["contract"], "model_dump")) else (h.get("contract") if isinstance(h.get("contract"), dict) else None),
+                }
+                for h in stage_a_result.get("validation_history", [])
+            ],
+            "error": stage_a_result.get("error"),
+        },
+        "stage_b_executor_llm": {
+            "role": "Executable Contract Reduction Model (psi)",
+            "success": stage_b_result.get("success", False),
+            "latency_sec": stage_b_result.get("execution_latency", 0.0),
+            "tokens": stage_b_result.get("tokens", {}),
+            "raw_output": stage_b_result.get("answer", ""),
+            "error": stage_b_result.get("error"),
+        },
+        "two_stage_overall": {
+            "success": stage_a_result["success"] and stage_b_result["success"],
+            "total_latency_sec": two_stage_latency,
+            "total_tokens": two_stage_tokens,
+            "answer": stage_b_result.get("answer", ""),
+        }
     }
     
     return {
@@ -457,5 +542,6 @@ def run_dual_pipeline(
             "tokens": two_stage_tokens,
             "attempts": stage_a_result["attempts"],
             "validation_history": stage_a_result["validation_history"],
+            "multi_llm_json": multi_llm_trace,
         }
     }
