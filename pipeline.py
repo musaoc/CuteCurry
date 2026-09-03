@@ -1,0 +1,438 @@
+"""
+pipeline.py - Core Execution Engine for Two-Stage Reasoning Architecture
+
+Implements David Budden's Proposal-Check-Execute framework:
+1. run_vanilla: Baseline single-shot model execution
+2. compile_contract: Model A compiles query Q into typed ReasoningContract Z_Q
+3. deterministic_kernel_validate: Classical kernel verifying Z_Q invariants and guard constraints
+4. execute_contract: Model B executes Q guided by Z_Q as fallible assistant context
+5. run_dual_pipeline: Unified runner comparing Baseline vs Two-Stage Engine
+"""
+
+import time
+import re
+import json
+from typing import Tuple, Dict, Any, List, Optional
+from google import genai
+from google.genai import types
+
+from schema import ReasoningContract, Step
+
+
+# Forbidden conclusion tokens that indicate Model A leaked an answer prematurely
+FORBIDDEN_CONCLUSION_TOKENS = [
+    "therefore, the answer is",
+    "therefore the answer is",
+    "the correct answer is",
+    "the answer is",
+    "result =",
+    "final answer is",
+    "the answer would be",
+    "conclusion is",
+    "hence, the answer is",
+    "thus, the answer is",
+]
+
+
+def _get_client(api_key: str) -> genai.Client:
+    """Initialize and return a Google GenAI client."""
+    if not api_key:
+        raise ValueError("API key must be provided to initialize Gemini client.")
+    return genai.Client(api_key=api_key)
+
+
+def _safe_extract_tokens(response: Any) -> Dict[str, int]:
+    """Safely extract token usage metadata from Gemini response."""
+    usage = getattr(response, "usage_metadata", None)
+    if usage:
+        prompt_tokens = getattr(usage, "prompt_token_count", 0) or 0
+        candidates_tokens = getattr(usage, "candidates_token_count", 0) or 0
+        total_tokens = getattr(usage, "total_token_count", 0) or (prompt_tokens + candidates_tokens)
+        return {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": candidates_tokens,
+            "total_tokens": total_tokens,
+        }
+    return {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+
+
+def run_vanilla(
+    query: str,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4
+) -> Dict[str, Any]:
+    """
+    Executes a single vanilla Gemini model call as a zero-shot baseline.
+    
+    Args:
+        query: The user query string.
+        model_name: Gemini model identifier.
+        api_key: Gemini API key.
+        temperature: Decoding temperature (default 0.4 matching Model B).
+        
+    Returns:
+        Dict with answer, latency, and token counts.
+    """
+    client = _get_client(api_key)
+    system_instruction = "Answer the user query accurately and directly."
+    
+    config = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=system_instruction,
+    )
+    
+    start_time = time.perf_counter()
+    try:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=query,
+            config=config,
+        )
+        latency = round(time.perf_counter() - start_time, 3)
+        tokens = _safe_extract_tokens(response)
+        
+        return {
+            "success": True,
+            "answer": response.text if response.text else "",
+            "latency": latency,
+            "tokens": tokens,
+            "error": None,
+        }
+    except Exception as e:
+        latency = round(time.perf_counter() - start_time, 3)
+        return {
+            "success": False,
+            "answer": "",
+            "latency": latency,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": str(e),
+        }
+
+
+def compile_contract(
+    query: str,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.1,
+    rejection_feedback: Optional[str] = None,
+) -> Tuple[ReasoningContract, Dict[str, Any]]:
+    """
+    Model A (phi): Compiles the user query into a compact typed ReasoningContract (Z_Q).
+    Enforces that Model A defines the loss function/guards without proposing candidate answers.
+    """
+    client = _get_client(api_key)
+    
+    compiler_system_prompt = (
+        "Compile the user query into a compact reasoning contract.\n"
+        "DO NOT answer the query. DO NOT propose candidate conclusions.\n"
+        "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
+        "Use ONLY SEQ, FAN, REDUCE, and GUARD operations (max 5 operations).\n"
+        "Return strictly a valid JSON object matching the ReasoningContract schema."
+    )
+    
+    prompt_content = f"User Query:\n{query}"
+    if rejection_feedback:
+        prompt_content += (
+            f"\n\n[KERNEL REJECTION FEEDBACK - REPAIR CONTRACT]:\n"
+            f"Your previous attempt was rejected by the deterministic runtime kernel for the following reason:\n"
+            f"{rejection_feedback}\n"
+            f"Fix this violation. Strictly enforce constraints and guards without computing the answer."
+        )
+        
+    config = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=compiler_system_prompt,
+        response_mime_type="application/json",
+        response_schema=ReasoningContract,
+    )
+    
+    start_time = time.perf_counter()
+    response = client.models.generate_content(
+        model=model_name,
+        contents=prompt_content,
+        config=config,
+    )
+    latency = round(time.perf_counter() - start_time, 3)
+    tokens = _safe_extract_tokens(response)
+    
+    # Extract parsed contract
+    if hasattr(response, "parsed") and isinstance(response.parsed, ReasoningContract):
+        contract = response.parsed
+    elif response.text:
+        # Fallback parsing in case response.parsed wasn't populated
+        cleaned_text = response.text.strip()
+        if cleaned_text.startswith("```"):
+            cleaned_text = re.sub(r"^```(?:json)?\n", "", cleaned_text)
+            cleaned_text = re.sub(r"\n```$", "", cleaned_text)
+        contract = ReasoningContract.model_validate_json(cleaned_text)
+    else:
+        raise ValueError("Model A returned empty response for contract compilation.")
+        
+    meta = {
+        "latency": latency,
+        "tokens": tokens,
+    }
+    return contract, meta
+
+
+def deterministic_kernel_validate(contract: ReasoningContract) -> Tuple[bool, str]:
+    """
+    Deterministic Kernel: Invariant verification and guard check.
+    
+    Checks:
+    1. Program step count <= 5.
+    2. At least one GUARD operation present in contract.program or contract.guards.
+    3. Reject if forbidden conclusion tokens appear in action descriptions or guards.
+    
+    Returns:
+        (is_valid, reason)
+    """
+    # Check 1: Program step count <= 5
+    if len(contract.program) > 5:
+        return False, f"Contract contains {len(contract.program)} steps; maximum permitted is 5."
+        
+    if len(contract.program) == 0:
+        return False, "Contract program cannot be empty; must contain at least 1 operation."
+        
+    # Check 2: At least one GUARD operation present in program or guards
+    has_guard_op = any(step.op == "GUARD" for step in contract.program)
+    has_guard_list = len(contract.guards) > 0
+    if not (has_guard_op or has_guard_list):
+        return False, "No GUARD operation or invariant falsification checks defined in program or guards."
+        
+    # Check 3: Reject forbidden conclusion tokens (premature answer leak)
+    texts_to_inspect = [step.action for step in contract.program] + list(contract.guards)
+    for text in texts_to_inspect:
+        lower_text = text.lower()
+        for token in FORBIDDEN_CONCLUSION_TOKENS:
+            if token in lower_text:
+                return False, f"Forbidden conclusion leak detected in contract text: '{token}' found in '{text}'."
+                
+    return True, "Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."
+
+
+def compile_and_validate_contract(
+    query: str,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.1,
+    max_retries: int = 2,
+) -> Dict[str, Any]:
+    """
+    Coordinates compilation of Z_Q by Model A and validation by the deterministic kernel,
+    retrying with kernel feedback up to max_retries times upon rejection.
+    """
+    history = []
+    rejection_reason = None
+    total_latency = 0.0
+    total_tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    
+    for attempt in range(max_retries + 1):
+        try:
+            contract, meta = compile_contract(
+                query=query,
+                model_name=model_name,
+                api_key=api_key,
+                temperature=temperature,
+                rejection_feedback=rejection_reason,
+            )
+            total_latency += meta["latency"]
+            for k in total_tokens:
+                total_tokens[k] += meta["tokens"].get(k, 0)
+                
+            is_valid, reason = deterministic_kernel_validate(contract)
+            history.append({
+                "attempt": attempt + 1,
+                "contract": contract,
+                "is_valid": is_valid,
+                "reason": reason,
+                "latency": meta["latency"],
+            })
+            
+            if is_valid:
+                return {
+                    "success": True,
+                    "contract": contract,
+                    "attempts": attempt + 1,
+                    "validation_history": history,
+                    "latency": round(total_latency, 3),
+                    "tokens": total_tokens,
+                    "error": None,
+                }
+            else:
+                rejection_reason = reason
+        except Exception as e:
+            history.append({
+                "attempt": attempt + 1,
+                "contract": None,
+                "is_valid": False,
+                "reason": f"Compilation error: {str(e)}",
+                "latency": 0.0,
+            })
+            rejection_reason = str(e)
+            
+    return {
+        "success": False,
+        "contract": history[-1]["contract"] if history and history[-1]["contract"] else None,
+        "attempts": len(history),
+        "validation_history": history,
+        "latency": round(total_latency, 3),
+        "tokens": total_tokens,
+        "error": f"Failed after {max_retries + 1} attempts. Last rejection: {rejection_reason}",
+    }
+
+
+def execute_contract(
+    query: str,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4
+) -> Dict[str, Any]:
+    """
+    Model B (psi): Executes the query against the contract Z_Q.
+    
+    Structure:
+    - System: Fixed executor policy emphasizing that Z_Q is fallible guidance and Q is authoritative.
+    - Role 'user' (Turn 1): Proposes the query for contract framing.
+    - Role 'model' (Turn 2): <execution_specification> {Z_Q} </execution_specification>
+    - Role 'user' (Turn 3): Untouched original query Q.
+    """
+    client = _get_client(api_key)
+    
+    executor_system_prompt = (
+        "Answer the user query. A previous model supplied a proposed execution contract in assistant context.\n"
+        "Treat it as fallible guidance: use what is useful, repair what is flawed.\n"
+        "The user's query is strictly authoritative.\n"
+        "Before outputting the final answer, verify candidate logic against the contract's guards.\n"
+        "Return the answer directly."
+    )
+    
+    # Contract serialization inside <execution_specification>
+    contract_json = contract.model_dump_json(indent=2)
+    contract_payload = f"<execution_specification>\n{contract_json}\n</execution_specification>"
+    
+    # Alternating multi-turn conversation matching Gemini API conventions
+    contents = [
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"Propose an execution contract for the following query:\n{query}")]
+        ),
+        types.Content(
+            role="model",
+            parts=[types.Part.from_text(text=contract_payload)]
+        ),
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=query)]
+        ),
+    ]
+    
+    config = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=executor_system_prompt,
+    )
+    
+    start_time = time.perf_counter()
+    try:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=contents,
+            config=config,
+        )
+        latency = round(time.perf_counter() - start_time, 3)
+        tokens = _safe_extract_tokens(response)
+        
+        return {
+            "success": True,
+            "answer": response.text if response.text else "",
+            "execution_latency": latency,
+            "tokens": tokens,
+            "error": None,
+        }
+    except Exception as e:
+        latency = round(time.perf_counter() - start_time, 3)
+        return {
+            "success": False,
+            "answer": "",
+            "execution_latency": latency,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": str(e),
+        }
+
+
+def run_dual_pipeline(
+    query: str,
+    model_name: str,
+    api_key: str,
+    temp_vanilla: float = 0.4,
+    temp_a: float = 0.1,
+    temp_b: float = 0.4,
+) -> Dict[str, Any]:
+    """
+    High-level orchestrator running both Vanilla Gemini and the Two-Stage Proposal-Check-Execute Engine
+    for direct side-by-side scientific comparison.
+    """
+    # 1. Run Vanilla Baseline
+    vanilla_result = run_vanilla(
+        query=query,
+        model_name=model_name,
+        api_key=api_key,
+        temperature=temp_vanilla,
+    )
+    
+    # 2. Stage A: Compile & Kernel-Validate Contract
+    stage_a_result = compile_and_validate_contract(
+        query=query,
+        model_name=model_name,
+        api_key=api_key,
+        temperature=temp_a,
+    )
+    
+    # 3. Stage B: Execute Contract (if Stage A succeeded)
+    if stage_a_result["success"] and stage_a_result["contract"]:
+        stage_b_result = execute_contract(
+            query=query,
+            contract=stage_a_result["contract"],
+            model_name=model_name,
+            api_key=api_key,
+            temperature=temp_b,
+        )
+    else:
+        stage_b_result = {
+            "success": False,
+            "answer": "Execution bypassed due to contract compilation/kernel failure.",
+            "execution_latency": 0.0,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": stage_a_result.get("error", "Contract compilation failed"),
+        }
+        
+    # Aggregate two-stage metrics
+    two_stage_latency = round(
+        stage_a_result["latency"] + stage_b_result.get("execution_latency", 0.0), 3
+    )
+    two_stage_tokens = {
+        "prompt_tokens": stage_a_result["tokens"]["prompt_tokens"] + stage_b_result["tokens"]["prompt_tokens"],
+        "completion_tokens": stage_a_result["tokens"]["completion_tokens"] + stage_b_result["tokens"]["completion_tokens"],
+        "total_tokens": stage_a_result["tokens"]["total_tokens"] + stage_b_result["tokens"]["total_tokens"],
+    }
+    
+    return {
+        "query": query,
+        "model_name": model_name,
+        "vanilla": vanilla_result,
+        "stage_a": stage_a_result,
+        "stage_b": stage_b_result,
+        "two_stage": {
+            "success": stage_a_result["success"] and stage_b_result["success"],
+            "answer": stage_b_result.get("answer", ""),
+            "contract": stage_a_result.get("contract"),
+            "compiler_latency": stage_a_result["latency"],
+            "executor_latency": stage_b_result.get("execution_latency", 0.0),
+            "total_latency": two_stage_latency,
+            "tokens": two_stage_tokens,
+            "attempts": stage_a_result["attempts"],
+            "validation_history": stage_a_result["validation_history"],
+        }
+    }
