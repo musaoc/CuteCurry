@@ -445,6 +445,123 @@ def fetch_mmlu_pro(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
     return problems
 
 
+def fetch_aime(year: int = 2025, limit: int = 30, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches official AIME (American Invitational Mathematics Examination) problems from Allen AI.
+    Widely recognized as one of the hardest reasoning benchmarks: standard/weak zero-shot LLMs
+    score <15% accuracy without test-time search. Every answer is an integer between 000 and 999.
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / f"aime_{year}.json"
+    
+    problems = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                problems = json.load(f)
+        except Exception:
+            problems = []
+            
+    if not problems:
+        import pandas as pd
+        parquet_url = "https://huggingface.co/datasets/allenai/aime-2022-2025/resolve/main/data/train-00000-of-00001.parquet"
+        df = pd.read_parquet(parquet_url)
+        df_y = df[df["year"] == year]
+        for idx, row in df_y.iterrows():
+            p_id = f"aime_{year}_{idx}"
+            prob_text = str(row["problem"]).strip()
+            ans = str(row["answer"]).strip()
+            clean_ans = str(int(ans)) if ans.isdigit() else ans
+            formatted_query = (
+                f"Problem:\n{prob_text}\n\n"
+                f"Solve the mathematical problem step by step. The answer is a non-negative integer between 000 and 999. "
+                f"Provide the final numerical answer directly."
+            )
+            problems.append({
+                "id": p_id,
+                "benchmark": f"AIME {year} (Olympiad)",
+                "title": f"AIME {year} #{len(problems) + 1}",
+                "question_text": prob_text.split("\n")[0] if "\n" in prob_text else prob_text[:100],
+                "query": formatted_query,
+                "ground_truth": clean_ans,
+                "raw_answer": ans,
+                "full_solution": str(row.get("solution", "")),
+                "year": year,
+                "valid_choices": [],
+            })
+        try:
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(problems, f, indent=2)
+        except Exception:
+            pass
+            
+    return problems[offset : offset + limit]
+
+
+def fetch_math500(level: int = 5, limit: int = 30, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches competition math problems from MATH-500 (OpenAI verified test set).
+    Level 5 represents the hardest tier (AMC 12, AIME, and Olympiad difficulty).
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / f"math500_level{level}.json"
+    
+    problems = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                problems = json.load(f)
+        except Exception:
+            problems = []
+            
+    if not problems:
+        url = "https://huggingface.co/datasets/HuggingFaceH4/MATH-500/raw/main/test.jsonl"
+        response = requests.get(url, timeout=20)
+        response.raise_for_status()
+        raw_items = []
+        for line in response.text.strip().split("\n"):
+            if line.strip():
+                try:
+                    raw_items.append(json.loads(line.strip()))
+                except Exception:
+                    pass
+                    
+        # Filter by level (e.g. Level 5)
+        filtered = [item for item in raw_items if item.get("level") == level]
+        for idx, item in enumerate(filtered):
+            p_id = f"math500_l{level}_{idx}"
+            prob_text = str(item.get("problem", "")).strip()
+            ans = str(item.get("answer", "")).strip()
+            subj = str(item.get("subject", "Mathematics")).strip()
+            
+            formatted_query = (
+                f"Subject: {subj} (Level {level} Competition Math)\n\n"
+                f"Problem:\n{prob_text}\n\n"
+                f"Solve the mathematical problem step by step, and provide the final answer directly."
+            )
+            
+            problems.append({
+                "id": p_id,
+                "benchmark": f"MATH-500 [Level {level}]",
+                "title": f"MATH-500 [Level {level}] #{idx + 1}: {subj}",
+                "question_text": prob_text.split("\n")[0] if "\n" in prob_text else prob_text[:100],
+                "query": formatted_query,
+                "ground_truth": ans,
+                "full_solution": str(item.get("solution", "")),
+                "subject": subj,
+                "level": level,
+                "valid_choices": [],
+            })
+            
+        try:
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(problems, f, indent=2)
+        except Exception:
+            pass
+            
+    return problems[offset : offset + limit]
+
+
 CUMULATIVE_COLUMNS = [
     "timestamp",
     "benchmark",

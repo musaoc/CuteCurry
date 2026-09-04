@@ -31,6 +31,8 @@ from benchmark_loader import (
     fetch_gsm_noop,
     fetch_gpqa_diamond,
     fetch_mmlu_pro,
+    fetch_aime,
+    fetch_math500,
     evaluate_prediction,
     load_cumulative_results,
     save_cumulative_results,
@@ -407,7 +409,10 @@ with tab_standard:
     col_bench_sel, col_mode_sel, col_throttle = st.columns([3, 2, 2])
     
     benchmark_options = {
-        "gpqa_diamond": "💎 GPQA Diamond: Graduate-Level Google-Proof Reasoning (Hardest)",
+        "aime_2025": "🏆 AIME 2025: Olympiad Mathematics (<15% Zero-Shot Baseline, Frontier Hardest)",
+        "aime_2024": "🏆 AIME 2024: Olympiad Mathematics (Contest Problems, 000-999)",
+        "math500_l5": "🔥 MATH-500 [Level 5]: Olympiad-Tier Competition Math (Hardest)",
+        "gpqa_diamond": "💎 GPQA Diamond: Graduate-Level Google-Proof Reasoning (PhD Science)",
         "mmlu_pro": "🔥 MMLU-Pro: Advanced 10-Option Multi-Discipline Reasoning (2024)",
         "ARC-Challenge": "🔬 AI2 ARC-Challenge (Science & Deductive Reasoning)",
         "gsm_noop": "🎯 GSM-NoOp: Math Reasoning with Adversarial Distractors",
@@ -427,7 +432,7 @@ with tab_standard:
             "Select Benchmark Dataset",
             options=list(benchmark_options.keys()),
             format_func=lambda k: benchmark_options[k],
-            help="GPQA Diamond (Hardest), MMLU-Pro (2024), GSM-NoOp, GSM-Symbolic, ARC-Challenge, or BIG-Bench Hard.",
+            help="AIME (Olympiad Math), MATH-500 Level 5, GPQA Diamond (PhD Google-Proof), MMLU-Pro, GSM-NoOp, GSM-Symbolic, ARC-Challenge, BBH.",
         )
         
     with col_mode_sel:
@@ -453,7 +458,13 @@ with tab_standard:
     # Fetch problem pool for chosen benchmark
     with st.spinner(f"Loading {chosen_bench_key} questions..."):
         try:
-            if chosen_bench_key == "ARC-Challenge":
+            if chosen_bench_key == "aime_2025":
+                problem_pool = fetch_aime(year=2025, limit=30, offset=0)
+            elif chosen_bench_key == "aime_2024":
+                problem_pool = fetch_aime(year=2024, limit=30, offset=0)
+            elif chosen_bench_key == "math500_l5":
+                problem_pool = fetch_math500(level=5, limit=30, offset=0)
+            elif chosen_bench_key == "ARC-Challenge":
                 problem_pool = fetch_arc_challenge(limit=100, offset=0)
             elif chosen_bench_key == "gpqa_diamond":
                 problem_pool = fetch_gpqa_diamond(limit=100, offset=0)
@@ -522,7 +533,16 @@ with tab_standard:
                     st.markdown("- **Difficulty Tier:** `PhD-Level Google-Proof` (34% non-expert human baseline)")
                 elif chosen_bench_key == "mmlu_pro":
                     st.markdown("- **Difficulty Tier:** `10-Choice Reasoning` (10% random chance baseline)")
-                eval_method = "Numerical Equivalence Extractor (tolerates formatting & trailing periods)" if "gsm" in chosen_bench_key else "Exact Option Match via Regex Extractor"
+                elif "aime" in chosen_bench_key:
+                    st.markdown("- **Difficulty Tier:** `Olympiad Competition Math` (<15% zero-shot LLM baseline)")
+                    st.markdown("- **Answer Format:** `Integer 000–999 (0.1% random guess)`")
+                elif "math500" in chosen_bench_key:
+                    st.markdown("- **Difficulty Tier:** `Level 5 Competition Math` (Hardest AMC 12 / AIME tier)")
+                
+                if "gsm" in chosen_bench_key or "aime" in chosen_bench_key or "math500" in chosen_bench_key:
+                    eval_method = "Numerical / Symbolic Equivalence Extractor"
+                else:
+                    eval_method = "Exact Option Match via Regex Extractor"
                 st.markdown(f"- **Evaluation Metric:** {eval_method}")
                 st.caption("Verbatim outputs of all models are preserved and exported in full JSON.")
     else:
