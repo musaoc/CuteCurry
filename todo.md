@@ -19,11 +19,12 @@
 ---
 
 ## 2. Benchmark Expansion & Integration
-- [ ] Incorporate verified public reasoning benchmarks (e.g., Kaggle AIMO / ARC, Big-Bench Hard, FOLIO, ZebraLogic).
-- [ ] Tag all problems by Category-Theoretic mechanisms:
+- [x] Incorporate verified public reasoning benchmarks (DeepMind BBEH [Zebra Puzzles, Web of Lies, Dyck Languages, Shuffled Objects, Arithmetic], AIME 2026, HMMT Feb 2026, GPQA Diamond, GSM-NoOp).
+- [x] Tag all problems by Category-Theoretic mechanisms:
   - **Typing:** Tracking entity state, types, and mutating roles.
-  - **Indexing:** Coordinate/positional reference resolution without drift.
-  - **Recursion:** Deep tree/graph unrolling and base-case termination.
-  - **Composition:** Morphism pipelines ($f \circ g \circ h$).
-  - **Invariants / Guards:** Conservation laws, cycle detection, falsification.
-- [ ] Add batch evaluation mode with CSV/JSON export of benchmark results.
+  - **Indexing:** Coordinate/positional reference resolution without drift (BBEH Zebra Puzzles, Shuffled Objects).
+  - **Recursion:** Deep tree/graph unrolling and base-case termination (BBEH Dyck Languages).
+  - **Composition:** Morphism pipelines ($f \circ g \circ h$) (BBEH Multi-Step Arithmetic, HMMT).
+  - **Invariants / Guards:** Conservation laws, cycle detection, falsification (BBEH Web of Lies, GSM-NoOp).
+- [x] Add difficulty-ranked sorting system (23 benchmarks from Frontier Impossible to Saturated).
+- [x] Add batch evaluation mode with CSV/JSON export of benchmark results.

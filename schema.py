@@ -46,7 +46,7 @@ class Step(BaseModel):
         description="The algebraic operation type: SEQ, FAN, REDUCE, or GUARD."
     )
     action: str = Field(
-        description="Action description. DO NOT calculate or state candidate answers."
+        description="Algebraic transformation, hypothesis, or invariant condition. Do NOT write trivial procedural filler (e.g. 'read question', 'declare variables'). Focus on structural morphisms and mathematical constraints."
     )
     branches: Optional[List[str]] = Field(
         default=None,
@@ -67,18 +67,53 @@ class ReasoningContract(BaseModel):
         description="Facts and constraints explicitly supplied by the user."
     )
     unknowns: List[str] = Field(
-        description="Missing quantities or assumptions that materially matter."
+        description="Missing quantities, trap assumptions, or edge invariants."
     )
     program: List[Step] = Field(
         max_length=5,
-        description="At most 5 necessary algebraic steps using SEQ, FAN, REDUCE, GUARD."
+        description="At most 5 necessary algebraic combinators (SEQ for non-trivial dependent morphisms, FAN for hypotheses, REDUCE for synthesis, GUARD for invariants). Do NOT act as a procedural step-by-step recipe."
     )
     guards: List[str] = Field(
-        description="Decisive correctness or falsification tests."
+        description="Decisive correctness, conservation laws, or falsification tests. Do not duplicate identical text from program steps."
     )
     render: str = Field(
         description="Required form of the final answer."
     )
+
+    def to_algebraic_spec(self) -> str:
+        """
+        Renders Z_Q as a compact, human-readable algebraic specification.
+        Eliminates JSON syntax overhead ('attention tax') for Model B in static execution
+        while preserving all category-theoretic combinators (SEQ, FAN, REDUCE, GUARD).
+        """
+        sections = []
+        
+        if self.givens:
+            givens_text = "\n".join([f"- {g}" for g in self.givens])
+            sections.append(f"GIVENS & CONSTRAINTS:\n{givens_text}")
+            
+        if self.unknowns:
+            unknowns_text = "\n".join([f"- {u}" for u in self.unknowns])
+            sections.append(f"MATERIAL UNKNOWNS & TRAP ASSUMPTIONS:\n{unknowns_text}")
+            
+        if self.program:
+            prog_lines = []
+            for s in self.program:
+                if s.op == "FAN" and s.branches:
+                    branch_str = " | ".join([f"Case {i+1}: {b}" for i, b in enumerate(s.branches)])
+                    prog_lines.append(f"- FAN: {s.action} [{branch_str}]")
+                else:
+                    prog_lines.append(f"- {s.op}: {s.action}")
+            sections.append("ALGEBRAIC REASONING PROGRAM:\n" + "\n".join(prog_lines))
+            
+        if self.guards:
+            guards_text = "\n".join([f"- {g}" for g in self.guards])
+            sections.append(f"CORRECTNESS GUARDS & CONSERVATION LAWS:\n{guards_text}")
+            
+        if hasattr(self, "goal") and getattr(self.goal, "success", None):
+            sections.append(f"SUCCESS CRITERION (LOSS FUNCTION):\n- {self.goal.success}")
+            
+        return "\n\n".join(sections)
 
     @property
     def answer_type(self) -> str:
@@ -89,3 +124,4 @@ class ReasoningContract(BaseModel):
     def render_format(self) -> str:
         """Backward compatibility for existing callers."""
         return self.render
+

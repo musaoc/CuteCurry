@@ -69,7 +69,11 @@ def _call_with_retry(fn, max_retries: int = 4, initial_delay: float = 5.0):
             return fn()
         except Exception as e:
             err_str = str(e).lower()
-            if any(k in err_str for k in ["429", "resource_exhausted", "quota", "rate limit", "too many requests"]) and attempt < max_retries:
+            transient_signals = [
+                "429", "resource_exhausted", "quota", "rate limit", "too many requests",
+                "503", "unavailable", "high demand", "500", "internal error"
+            ]
+            if any(k in err_str for k in transient_signals) and attempt < max_retries:
                 # Check if server specified an explicit retry delay
                 server_delay_match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(e), re.IGNORECASE)
                 if not server_delay_match:
@@ -158,8 +162,12 @@ def compile_contract(
         "Do not answer the query or introduce unsupported facts.\n"
         "Preserve the user's objective and constraints.\n"
         "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
-        "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations).\n"
-        "If using FAN, specify 2-3 distinct, mutually exclusive hypotheses or sub-cases in the 'branches' list.\n"
+        "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations):\n"
+        "- SEQ: Use ONLY for non-trivial dependent mathematical transformations or state mutations. NEVER write trivial procedural filler (e.g. 'read the query', 'define variable x', 'solve equation').\n"
+        "- FAN: Specify 2-3 distinct, mutually exclusive hypotheses or sub-cases in the 'branches' list.\n"
+        "- REDUCE: Specify synthesis or elimination conditions across branches.\n"
+        "- GUARD: Decisive invariant checks or conservation laws.\n"
+        "Do not duplicate identical invariant text in both 'program' and 'guards'.\n"
         "Prefer direct execution when decomposition adds no value.\n"
         "Return strictly a valid JSON object matching the ReasoningContract schema."
     )
@@ -496,8 +504,8 @@ def execute_reduce(
         for b in branches_data
     ])
     
-    contract_json = contract.model_dump_json(indent=2)
-    contract_payload = f"<execution_specification>\n{contract_json}\n</execution_specification>"
+    contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
+    contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
     
     prompt_text = (
         f"Parallel Branch Candidate Evaluations:\n\n{branches_text}\n\n"
@@ -584,16 +592,16 @@ def execute_direct_contract(
     
     executor_system_prompt = (
         "Answer the original user query.\n\n"
-        "The assistant-context reasoning contract is fallible guidance.\n"
-        "Execute it where useful and silently repair or simplify it where necessary.\n"
+        "The assistant-context reasoning contract provides structural typing and correctness invariants.\n"
+        "Execute the algebraic program and respect the explicit givens.\n"
         "The original user query remains authoritative.\n\n"
-        "Before answering, test the candidate result against the contract's guards.\n"
-        "Expose assumptions or uncertainty only when they materially affect the answer.\n"
-        "Return the answer, not a narration of the reasoning process."
+        "Before finalizing your answer, mentally verify candidate conclusions against every invariant in CORRECTNESS GUARDS.\n"
+        "If a candidate violates a conservation law or invariant, reject it and correct your deduction.\n"
+        "Return the final answer directly, not a narration of your thinking."
     )
     
-    contract_json = contract.model_dump_json(indent=2)
-    contract_payload = f"<execution_specification>\n{contract_json}\n</execution_specification>"
+    contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
+    contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
     
     user_turn_content = query
     if reentry_feedback:
@@ -894,10 +902,15 @@ def run_dual_pipeline(
     temp_vanilla: float = 0.4,
     temp_a: float = 0.1,
     temp_b: float = 0.4,
+    engine_mode: str = "full_combinator",
 ) -> Dict[str, Any]:
     """
-    High-level orchestrator running both Vanilla Gemini and the Genuine Two-LLM Combinator Engine
+    High-level orchestrator running both Vanilla Gemini and the Structured Reasoning Engine
     for direct side-by-side scientific comparison.
+    
+    Args:
+        engine_mode: "full_combinator" (Real Fan-Out, REDUCE join, Guard verification & Bounded Re-entry)
+                     or "static_two_stage" (Classical 2-pass contract as single-turn assistant guidance).
     """
     # 1. Run Vanilla Baseline
     vanilla_result = run_vanilla(
@@ -915,15 +928,39 @@ def run_dual_pipeline(
         temperature=temp_a,
     )
     
-    # 3. Stage B: Genuine Combinator Execution (Real Fan-Out/Merge & Bounded Re-entry)
+    # 3. Stage B: Execution according to selected engine_mode
     if stage_a_result["success"] and stage_a_result["contract"]:
-        stage_b_result = execute_combinator_machine(
-            query=query,
-            contract=stage_a_result["contract"],
-            model_name=model_name,
-            api_key=api_key,
-            temperature=temp_b,
-        )
+        if engine_mode == "static_two_stage":
+            # Original Static Two-Stage (Single-Pass Direct Execution)
+            direct_res = execute_direct_contract(
+                query=query,
+                contract=stage_a_result["contract"],
+                model_name=model_name,
+                api_key=api_key,
+                temperature=temp_b,
+            )
+            stage_b_result = {
+                "success": direct_res["success"],
+                "answer": direct_res["answer"],
+                "has_fan_out": False,
+                "fan_out": None,
+                "reduce": None,
+                "verification": None,
+                "reentry_history": [],
+                "reentry_count": 0,
+                "execution_latency": direct_res["execution_latency"],
+                "tokens": direct_res["tokens"],
+                "error": direct_res.get("error"),
+            }
+        else:
+            # Full Genuine Combinator Machine (Real Fan-Out, REDUCE join, Guard verification & Re-entry)
+            stage_b_result = execute_combinator_machine(
+                query=query,
+                contract=stage_a_result["contract"],
+                model_name=model_name,
+                api_key=api_key,
+                temperature=temp_b,
+            )
     else:
         err_msg = stage_a_result.get("error", "Contract compilation / kernel check failed")
         stage_b_result = {
@@ -1008,7 +1045,9 @@ def run_dual_pipeline(
         "vanilla": vanilla_result,
         "stage_a": stage_a_result,
         "stage_b": stage_b_result,
+        "engine_mode": engine_mode,
         "two_stage": {
+            "engine_mode": engine_mode,
             "success": stage_a_result["success"] and stage_b_result["success"],
             "answer": stage_b_result.get("answer", ""),
             "contract": stage_a_result.get("contract"),

@@ -25,13 +25,20 @@ from pipeline import (
 from benchmark_data import BENCHMARK_PROBLEMS, get_benchmark_by_id
 from benchmark_loader import (
     BBH_TASKS,
+    BBEH_TASKS,
+    BENCHMARK_REGISTRY,
+    get_sorted_benchmarks,
+    load_benchmark_problems,
     fetch_arc_challenge,
     fetch_bbh_task,
+    fetch_bbeh_task,
     fetch_gsm_symbolic,
     fetch_gsm_noop,
     fetch_gpqa_diamond,
     fetch_mmlu_pro,
     fetch_aime,
+    fetch_aime_2026,
+    fetch_hmmt_feb_2026,
     fetch_math500,
     evaluate_prediction,
     load_cumulative_results,
@@ -113,6 +120,10 @@ st.markdown(
     .badge-reduce { background-color: #a371f733; color: #bc8cff; border: 1px solid #a371f7; }
     .badge-guard { background-color: #3fb95033; color: #3fb950; border: 1px solid #238636; }
     .badge-kernel { background-color: #238636; color: #ffffff; }
+    .badge-tier-impossible { background-color: #f8514933; color: #ff7b72; border: 1px solid #f85149; font-weight: 700; }
+    .badge-tier-hard { background-color: #d2992233; color: #f2cc60; border: 1px solid #d29922; font-weight: 600; }
+    .badge-tier-moderate { background-color: #1f6feb33; color: #58a6ff; border: 1px solid #1f6feb; }
+    .badge-tier-saturated { background-color: #21262d; color: #8b949e; border: 1px solid #30363d; }
     
     /* Invariant & Guard Box */
     .guard-box {
@@ -166,14 +177,14 @@ with st.sidebar:
     st.markdown("#### **Model Selection**")
     available_models = [
         "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
         "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
-        "gemini-3.1-pro",
-        "gemini-2.5-pro",
-        "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
+        "gemini-flash-latest",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.1-pro",
+        "gemini-2.5-flash",
         "Custom Model ID...",
     ]
     
@@ -228,6 +239,24 @@ with st.sidebar:
             value=0.4,
             step=0.05,
         )
+        
+    st.divider()
+    
+    # 4. Engine Architecture Selection
+    st.markdown("#### **Engine Architecture**")
+    engine_mode_label = st.radio(
+        "Select Reasoning Architecture",
+        options=[
+            "Full Combinator (Real Fan-Out & Re-entry)",
+            "Static Two-Stage (Single-Pass Contract)",
+        ],
+        index=0,
+        help=(
+            "• Full Combinator: Real concurrent branch workers (FAN), algebraic join (REDUCE), and runtime guard verification with bounded re-entry.\n\n"
+            "• Static Two-Stage: The original proposal-check-execute engine where Model B executes Q guided by contract Z_Q in assistant context in a single pass."
+        ),
+    )
+    engine_mode = "full_combinator" if "Full Combinator" in engine_mode_label else "static_two_stage"
 
 # -----------------------------------------------------------------------------
 # HERO HEADER
@@ -251,7 +280,7 @@ st.markdown(
 # -----------------------------------------------------------------------------
 tab_play, tab_standard, tab_bench, tab_theory = st.tabs([
     "🔬 Interactive Dual Playground",
-    "🎯 Standard Benchmarks (ARC & BBH)",
+    "🎯 Standard & Frontier Benchmarks (Ranked by Difficulty)",
     "🧩 Deceptive Benchmark Suite (Custom)",
     "📐 Theoretical Foundations & Architecture",
 ])
@@ -300,6 +329,7 @@ with tab_play:
                     temp_vanilla=temp_vanilla,
                     temp_a=temp_a,
                     temp_b=temp_b,
+                    engine_mode=engine_mode,
                 )
                 
             # Side-by-Side Display
@@ -328,13 +358,16 @@ with tab_play:
                     
             # ---------------- RIGHT COLUMN: TWO-STAGE ENGINE ----------------
             with col_twostage:
-                st.markdown("#### **2. Two-Stage Engine (Budden Proposal–Check–Execute)**")
+                st.markdown("#### **2. Structured Engine (Budden Framework)**")
                 ts_res = dual_result["two_stage"]
-                stage_a = dual_result["stage_a"]
-                stage_b = dual_result["stage_b"]
+                stage_a = dual_result.get("stage_a", {})
+                stage_b = dual_result.get("stage_b", dual_result.get("two_stage", {}))
                 
-                if stage_a["success"]:
+                if stage_a.get("success", False):
                     contract: ReasoningContract = stage_a["contract"]
+                    
+                    mode_display = "Full Combinator" if engine_mode == "full_combinator" else "Static Two-Stage"
+                    mode_badge = f'<span class="badge" style="background-color: #1f6feb33; color: #58a6ff; border: 1px solid #1f6feb;">Mode: {mode_display}</span>'
                     
                     reentry_count = ts_res.get("reentry_count", 0)
                     reentry_badge = f'<span class="badge" style="background-color: #3fb95033; color: #3fb950; border: 1px solid #238636;">Guard Verified (0 Re-entries)</span>' if reentry_count == 0 else f'<span class="badge" style="background-color: #d2992233; color: #f2cc60; border: 1px solid #d29922;">Bounded Re-entry: {reentry_count}</span>'
@@ -343,7 +376,8 @@ with tab_play:
                         f"""
                         <div class="result-card result-card-twostage">
                             <span class="badge badge-kernel">Kernel Validated (Attempts: {stage_a['attempts']})</span>
-                            {reentry_badge}
+                            {mode_badge}
+                            {reentry_badge if engine_mode == 'full_combinator' else ''}
                             <span class="badge" style="background-color: #21262d; color: #8b949e;">Compile: {stage_a['latency']}s</span>
                             <span class="badge" style="background-color: #21262d; color: #8b949e;">Exec: {stage_b.get('execution_latency', 0.0)}s</span>
                             <span class="badge" style="background-color: #21262d; color: #8b949e;">Total: {ts_res['total_latency']}s</span>
@@ -420,11 +454,12 @@ with tab_play:
 # TAB 2: STANDARD BENCHMARKS (ARC-CHALLENGE & BBH)
 # =============================================================================
 with tab_standard:
-    st.markdown("### **Standard Reasoning Benchmarks: ARC-Challenge & BIG-Bench Hard (BBH)**")
+    st.markdown("### **Peer-Reviewed Reasoning Benchmarks (Ranked by Frontier Difficulty)**")
     st.write(
         "Evaluate the Two-Stage Proposal–Check–Execute engine against Vanilla Gemini on "
-        "standard, peer-reviewed evaluation benchmarks without confirmation bias. "
-        "Configured with **Gemini Free Tier Quota Protection** (safe batch sizes, automatic throttling, and 429 backoff)."
+        "23 standard and frontier evaluation benchmarks, ordered from hardest (frontier impossible) to saturated. "
+        "Includes Google DeepMind's **BBEH** (BIG-Bench Extra Hard), **AIME 2026** (Zero Contamination), "
+        "and **HMMT February 2026**."
     )
     
     # Initialize session state for cumulative results and offsets
@@ -433,35 +468,82 @@ with tab_standard:
         
     cum_df = load_cumulative_results()
     
+    # Difficulty Leaderboard Overview (Expandable Matrix)
+    with st.expander("📊 Benchmark Difficulty Matrix & Frontier Sizing (All 23 Datasets)", expanded=False):
+        st.markdown(
+            """
+            | Rank | Difficulty Tier | Benchmark | Year | Frontier Zero-Shot Acc | Core Mathematical / Category Mechanism |
+            | :---: | :--- | :--- | :---: | :---: | :--- |
+            | **#1** | 💀 **Frontier Impossible** | **HMMT Feb 2026** (Harvard-MIT Math) | 2026 | **< 10%** | Morphism Composition & Invariants |
+            | **#2** | 💀 **Frontier Impossible** | **BBEH: Zebra Puzzles** (DeepMind CSP) | 2025 | **10 - 25%** | Relational Typing & Indexing Preservation |
+            | **#3** | 💀 **Frontier Impossible** | **BBEH: Web of Lies** (DeepMind Truth Network) | 2025 | **15 - 30%** | Graph Invariants & Truth Valuation |
+            | **#4** | 💀 **Frontier Impossible** | **BBEH: Multi-Step Arithmetic** (DeepMind) | 2025 | **20 - 35%** | Sequential Composition (SEQ) |
+            | **#5** | 💀 **Frontier Impossible** | **BBEH: Tracking Shuffled Objects** | 2025 | **20 - 35%** | Coordinate Indexing & State Mutation |
+            | **#6** | 💀 **Frontier Impossible** | **BBEH: Dyck Languages** (Hard Recursion) | 2025 | **25 - 40%** | Tree Recursion & Stack Morphisms |
+            | **#7** | 🔥 **Frontier Hard** | **GSM-NoOp** (Adversarial Distractors) | 2024 | **40 - 65%** | Guard Filtering & Invariant Preservation |
+            | **#8** | 🔥 **Frontier Hard** | **GPQA Diamond** (Google-Proof PhD Science) | 2023 | **55 - 65%** | Multi-Domain Relational Typing |
+            | **#9** | 🔥 **Frontier Hard** | **AIME 2026** (Olympiad Math - Zero Contamination) | 2026 | **60 - 70%** | Combinatorics & Number Theory Morphisms |
+            | **#10** | 🔥 **Frontier Hard** | **AIME 2025** (American Invitational Math) | 2025 | **60 - 73%** | Morphism Composition & Invariants |
+            | **#11** | 🔥 **Frontier Hard** | **MATH-500 [Level 5]** (Olympiad Tier) | 2024 | **65 - 75%** | Multi-Step Mathematical Proofs |
+            | **#12** | 🟡 **Moderate** | **MMLU-Pro** (10-Choice Reasoning) | 2024 | **70 - 80%** | Multi-Choice Deductive Typing |
+            | **#13** | 🟡 **Moderate** | **AIME 2024** (Olympiad Math) | 2024 | **70 - 80%** | Morphism Composition |
+            | **#14** | 🟡 **Moderate** | **GSM-Symbolic** (Apple ML Reasoning) | 2024 | **85 - 90%** | Symbolic Substitution & Typing |
+            | **#15** | 📦 **Legacy Saturated** | **BBH: Tracking Shuffled Objects (7 Objects)** | 2022 | **75 - 85%** | Positional Indexing |
+            | **#16** | 📦 **Legacy Saturated** | **BBH: Logical Deduction (3 Objects)** | 2022 | **> 85%** | Spatial Deduction |
+            | **#17** | 📦 **Legacy Saturated** | **BBH: Dyck Languages** | 2022 | **> 85%** | Pushdown Automaton |
+            | **#18** | 📦 **Legacy Saturated** | **BBH: Formal Fallacies** | 2022 | **> 85%** | Deductive Proof Invariant |
+            | **#19** | 📦 **Legacy Saturated** | **BBH: Boolean Expressions** | 2022 | **> 90%** | Logic Reduction |
+            | **#20** | 📦 **Legacy Saturated** | **BBH: Date Understanding** | 2022 | **> 90%** | Temporal Calculation |
+            | **#21** | 📦 **Legacy Saturated** | **BBH: Tracking Shuffled Objects (5 Objects)** | 2022 | **> 90%** | Positional Indexing |
+            | **#22** | 📦 **Legacy Saturated** | **BBH: Tracking Shuffled Objects (3 Objects)** | 2022 | **> 95%** | Positional Indexing |
+            | **#23** | 📦 **Legacy Saturated** | **AI2 ARC-Challenge** (Grade School Science) | 2018 | **> 95%** | Direct Multiple Choice |
+            """
+        )
+    
     # 1. Benchmark Selection & Quota Protection Controls
     st.markdown("#### **1. Benchmark & Free-Tier Batch Configuration**")
-    col_bench_sel, col_mode_sel, col_throttle = st.columns([3, 2, 2])
     
-    benchmark_options = {
-        "aime_2025": "🏆 AIME 2025: Olympiad Mathematics (<15% Zero-Shot Baseline, Frontier Hardest)",
-        "aime_2024": "🏆 AIME 2024: Olympiad Mathematics (Contest Problems, 000-999)",
-        "math500_l5": "🔥 MATH-500 [Level 5]: Olympiad-Tier Competition Math (Hardest)",
-        "gpqa_diamond": "💎 GPQA Diamond: Graduate-Level Google-Proof Reasoning (PhD Science)",
-        "mmlu_pro": "🔥 MMLU-Pro: Advanced 10-Option Multi-Discipline Reasoning (2024)",
-        "ARC-Challenge": "🔬 AI2 ARC-Challenge (Science & Deductive Reasoning)",
-        "gsm_noop": "🎯 GSM-NoOp: Math Reasoning with Adversarial Distractors",
-        "gsm_symbolic": "📐 GSM-Symbolic: Apple ML Mathematical Reasoning",
-        "dyck_languages": "🧩 BBH: Dyck Languages (Bracket Matching)",
-        "tracking_shuffled_objects_three_objects": "🔀 BBH: Tracking Shuffled Objects (3 Objects)",
-        "tracking_shuffled_objects_five_objects": "🔀 BBH: Tracking Shuffled Objects (5 Objects)",
-        "tracking_shuffled_objects_seven_objects": "🔀 BBH: Tracking Shuffled Objects (7 Objects)",
-        "logical_deduction_three_objects": "🧠 BBH: Logical Deduction (3 Objects)",
-        "date_understanding": "📅 BBH: Date Understanding (Temporal Math)",
-        "boolean_expressions": "⚡ BBH: Boolean Expressions (Nested Logic)",
-        "formal_fallacies": "⚖️ BBH: Formal Fallacies (Valid vs Fallacious)",
-    }
+    col_filter_tier, col_sort_mode = st.columns([1, 1])
+    with col_filter_tier:
+        tier_filter = st.selectbox(
+            "Filter Benchmarks by Tier",
+            options=["all", "impossible", "hard", "moderate", "saturated"],
+            format_func=lambda t: {
+                "all": "🌐 All Difficulty Tiers (23 Benchmarks)",
+                "impossible": "💀 Tier 1: Frontier Impossible (<20% Frontier Acc)",
+                "hard": "🔥 Tier 2: Frontier Hard (20-65% Frontier Acc)",
+                "moderate": "🟡 Tier 3: Moderate (65-85% Acc)",
+                "saturated": "📦 Tier 4: Legacy Saturated (>85% Acc)",
+            }[t],
+            index=0,
+            help="Filter between brand-new frontier benchmarks (BBEH, HMMT, AIME) and legacy benchmarks.",
+        )
+        
+    with col_sort_mode:
+        sort_mode = st.selectbox(
+            "Sort Benchmarks Order",
+            options=["difficulty", "newest", "name"],
+            format_func=lambda s: {
+                "difficulty": "🏆 Difficulty: Hardest First (Rank 1 -> 23)",
+                "newest": "📅 Freshness: Newest First (2026 -> 2018)",
+                "name": "🔤 Alphabetical by Name",
+            }[s],
+            index=0,
+            help="Sort by difficulty ranking, release freshness, or alphabetical order.",
+        )
+        
+    sorted_bench_keys = get_sorted_benchmarks(sort_mode=sort_mode, tier_filter=tier_filter)
+    if not sorted_bench_keys:
+        sorted_bench_keys = list(BENCHMARK_REGISTRY.keys())
+        
+    col_bench_sel, col_mode_sel, col_throttle = st.columns([3, 2, 2])
     
     with col_bench_sel:
         chosen_bench_key = st.selectbox(
             "Select Benchmark Dataset",
-            options=list(benchmark_options.keys()),
-            format_func=lambda k: benchmark_options[k],
-            help="AIME (Olympiad Math), MATH-500 Level 5, GPQA Diamond (PhD Google-Proof), MMLU-Pro, GSM-NoOp, GSM-Symbolic, ARC-Challenge, BBH.",
+            options=sorted_bench_keys,
+            format_func=lambda k: BENCHMARK_REGISTRY.get(k, {}).get("display_name", k),
+            help="Select benchmark to test. Ranked from hardest frontier problems (HMMT, BBEH, AIME 2026) to legacy tasks.",
         )
         
     with col_mode_sel:
@@ -485,26 +567,10 @@ with tab_standard:
         )
         
     # Fetch problem pool for chosen benchmark
-    with st.spinner(f"Loading {chosen_bench_key} questions..."):
+    chosen_meta = BENCHMARK_REGISTRY.get(chosen_bench_key, {})
+    with st.spinner(f"Loading {chosen_meta.get('title', chosen_bench_key)} questions..."):
         try:
-            if chosen_bench_key == "aime_2025":
-                problem_pool = fetch_aime(year=2025, limit=30, offset=0)
-            elif chosen_bench_key == "aime_2024":
-                problem_pool = fetch_aime(year=2024, limit=30, offset=0)
-            elif chosen_bench_key == "math500_l5":
-                problem_pool = fetch_math500(level=5, limit=30, offset=0)
-            elif chosen_bench_key == "ARC-Challenge":
-                problem_pool = fetch_arc_challenge(limit=100, offset=0)
-            elif chosen_bench_key == "gpqa_diamond":
-                problem_pool = fetch_gpqa_diamond(limit=100, offset=0)
-            elif chosen_bench_key == "mmlu_pro":
-                problem_pool = fetch_mmlu_pro(limit=100, offset=0)
-            elif chosen_bench_key == "gsm_symbolic":
-                problem_pool = fetch_gsm_symbolic(limit=100, offset=0)
-            elif chosen_bench_key == "gsm_noop":
-                problem_pool = fetch_gsm_noop(limit=100, offset=0)
-            else:
-                problem_pool = fetch_bbh_task(chosen_bench_key, limit=100, offset=0)
+            problem_pool = load_benchmark_problems(chosen_bench_key, limit=100, offset=0)
         except Exception as e:
             st.error(f"Failed to fetch benchmark data: {e}")
             problem_pool = []
@@ -513,21 +579,28 @@ with tab_standard:
     total_available = len(problem_pool)
     remaining = max(0, total_available - current_offset)
     
-    # 2. Live Example Query & Ground Truth Preview Card (Requested by User)
+    # 2. Live Example Query & Ground Truth Preview Card with Difficulty Badges
     st.markdown("#### **2. Live Problem & Ground Truth Preview**")
     if problem_pool and current_offset < total_available:
         next_sample = problem_pool[current_offset]
         preview_title = next_sample.get("title", f"Problem #{current_offset + 1}")
         
+        tier_cls = f"badge-tier-{chosen_meta.get('tier_badge', 'hard')}"
+        
         with st.container():
             st.markdown(
                 f"""
                 <div style="background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                         <span style="font-weight: 700; color: #58a6ff; font-size: 1.05rem;">📋 Next in Queue: {preview_title}</span>
-                        <span style="background-color: #1f6feb33; color: #58a6ff; padding: 2px 8px; border-radius: 4px; font-size: 0.85rem; border: 1px solid #1f6feb;">
-                            Index {current_offset + 1} of {total_available} (Next Batch: #{current_offset + 1} to #{min(current_offset + batch_size, total_available)})
-                        </span>
+                        <div>
+                            <span class="badge {tier_cls}">Rank #{chosen_meta.get('rank', '?')}: {chosen_meta.get('tier', 'Unknown')}</span>
+                            <span class="badge" style="background-color: #21262d; color: #f2cc60; border: 1px solid #d29922;">Frontier Acc: {chosen_meta.get('frontier_accuracy', 'N/A')}</span>
+                            <span class="badge badge-kernel">Mechanism: {chosen_meta.get('mechanism', 'Category Theory')}</span>
+                            <span style="background-color: #1f6feb33; color: #58a6ff; padding: 2px 8px; border-radius: 4px; font-size: 0.85rem; border: 1px solid #1f6feb;">
+                                Index {current_offset + 1} of {total_available}
+                            </span>
+                        </div>
                     </div>
                 </div>
                 """,
@@ -558,21 +631,22 @@ with tab_standard:
                     st.markdown(f"- **Candidate Options:** `{', '.join(next_sample['valid_choices'])}`")
                 if next_sample.get("category"):
                     st.markdown(f"- **Academic Discipline:** `{next_sample['category'].capitalize()}`")
-                if chosen_bench_key == "gpqa_diamond":
-                    st.markdown("- **Difficulty Tier:** `PhD-Level Google-Proof` (34% non-expert human baseline)")
-                elif chosen_bench_key == "mmlu_pro":
-                    st.markdown("- **Difficulty Tier:** `10-Choice Reasoning` (10% random chance baseline)")
-                elif "aime" in chosen_bench_key:
-                    st.markdown("- **Difficulty Tier:** `Olympiad Competition Math` (<15% zero-shot LLM baseline)")
-                    st.markdown("- **Answer Format:** `Integer 000–999 (0.1% random guess)`")
-                elif "math500" in chosen_bench_key:
-                    st.markdown("- **Difficulty Tier:** `Level 5 Competition Math` (Hardest AMC 12 / AIME tier)")
+                elif chosen_meta.get("category"):
+                    st.markdown(f"- **Problem Domain:** `{chosen_meta['category']}`")
+                st.markdown(f"- **Difficulty Tier:** `{chosen_meta.get('tier', 'Standard')}` (Frontier Score: **{chosen_meta.get('frontier_accuracy', 'N/A')}**)")
+                st.markdown(f"- **Freshness / Origin:** `{chosen_meta.get('freshness', 'Public')}`")
                 
-                if "gsm" in chosen_bench_key or "aime" in chosen_bench_key or "math500" in chosen_bench_key:
-                    eval_method = "Numerical / Symbolic Equivalence Extractor"
+                if "gsm" in chosen_bench_key or "aime" in chosen_bench_key or "math500" in chosen_bench_key or "arithmetic" in chosen_bench_key or "hmmt" in chosen_bench_key:
+                    eval_method = "Numerical / LaTeX Symbolic Equivalence"
+                elif "dyck" in chosen_bench_key:
+                    eval_method = "Bracket Sequence Grammar Matcher"
+                elif "web_of_lies" in chosen_bench_key:
+                    eval_method = "Comma-Separated Truth Sequence Matcher"
+                elif next_sample.get("valid_choices"):
+                    eval_method = "Exact Option Letter Regex Extractor"
                 else:
-                    eval_method = "Exact Option Match via Regex Extractor"
-                st.markdown(f"- **Evaluation Metric:** {eval_method}")
+                    eval_method = "Direct Exact/Substring Matcher"
+                st.markdown(f"- **Evaluation Metric:** `{eval_method}`")
                 st.caption("Verbatim outputs of all models are preserved and exported in full JSON.")
     else:
         st.info(f"All {total_available} loaded questions for this benchmark have been evaluated!")
@@ -630,13 +704,14 @@ with tab_standard:
                     temp_vanilla=temp_vanilla,
                     temp_a=temp_a,
                     temp_b=temp_b,
+                    engine_mode=engine_mode,
                 )
                 
                 v_ans = dual_res["vanilla"].get("answer", "")
                 ts_ans = dual_res["two_stage"].get("answer", "")
                 v_err = dual_res["vanilla"].get("error")
-                stage_a = dual_res["stage_a"]
-                stage_b = dual_res["stage_b"]
+                stage_a = dual_res.get("stage_a", {})
+                stage_b = dual_res.get("stage_b", dual_res.get("two_stage", {}))
                 ts_err = stage_a.get("error") or stage_b.get("error")
                 
                 gt = prob["ground_truth"]
@@ -647,7 +722,7 @@ with tab_standard:
                 ts_corr, ts_choice = evaluate_prediction(ts_ans, gt, v_choices, options)
                 
                 contract = stage_a.get("contract")
-                steps_count = len(contract.steps) if (contract and hasattr(contract, "steps")) else 0
+                steps_count = len(contract.program) if (contract and hasattr(contract, "program")) else (len(contract.steps) if (contract and hasattr(contract, "steps")) else 0)
                 contract_json = contract.model_dump_json(indent=2) if (contract and hasattr(contract, "model_dump_json")) else ""
                 
                 v_status = "PASS" if v_corr else ("ERROR" if (v_err or not v_ans) else "FAIL")
@@ -915,6 +990,7 @@ with tab_bench:
                     temp_vanilla=temp_vanilla,
                     temp_a=temp_a,
                     temp_b=temp_b,
+                    engine_mode=engine_mode,
                 )
                 
                 bench_results.append({

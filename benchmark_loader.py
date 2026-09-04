@@ -63,6 +63,57 @@ BBH_TASKS = {
     }
 }
 
+BBEH_TASKS = {
+    "bbeh_zebra_puzzles": {
+        "title": "BBEH: Zebra Puzzles (100+ Clue Logic Grid CSP)",
+        "description": "Google DeepMind's adversarial constraint satisfaction puzzles with 100+ clues, multiple entities, and zero tolerance for indexing drift.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_zebra_puzzles/task.json",
+        "category_theoretic_tag": "Relational Typing & Invariant Preservation",
+    },
+    "bbeh_web_of_lies": {
+        "title": "BBEH: Web of Lies (Adversarial Truth Propagation)",
+        "description": "Adversarial network of interconnected speakers who lie or tell truth, evaluating deep boolean valuation propagation across graph cycles.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_web_of_lies/task.json",
+        "category_theoretic_tag": "Graph Morphisms & Invariants",
+    },
+    "bbeh_multistep_arithmetic": {
+        "title": "BBEH: Multi-Step Arithmetic (Chained Operations)",
+        "description": "Deeply nested compositional calculations requiring long-chain algebraic morphism tracking.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_multistep_arithmetic/task.json",
+        "category_theoretic_tag": "Sequential Composition (SEQ)",
+    },
+    "bbeh_shuffled_objects": {
+        "title": "BBEH: Tracking Shuffled Objects (Adversarial Permutations)",
+        "description": "Dozens of repeated actions and cyclic permutations across many objects, testing state tracking without attention drift.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_shuffled_objects/task.json",
+        "category_theoretic_tag": "Coordinate Indexing & State Mutation",
+    },
+    "bbeh_dyck_languages": {
+        "title": "BBEH: Dyck Languages (Hard Bracket Recursion)",
+        "description": "Deep pushdown-automaton nested brackets testing stack recursion and base-case termination.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_dyck_languages/task.json",
+        "category_theoretic_tag": "Tree Recursion & Stack Morphisms",
+    },
+    "bbeh_spatial_reasoning": {
+        "title": "BBEH: Spatial Reasoning (Multi-Hop Coordinates)",
+        "description": "Complex spatial movements on triangular and hexagonal tile maps.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_spatial_reasoning/task.json",
+        "category_theoretic_tag": "Geometric Coordinate Indexing",
+    },
+    "bbeh_causal_understanding": {
+        "title": "BBEH: Causal Understanding (Multi-Hop Causal Graphs)",
+        "description": "Causal graph reasoning testing intervention and counterfactual invariant preservation.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_causal_understanding/task.json",
+        "category_theoretic_tag": "DAG Invariants & Guard Filtering",
+    },
+    "bbeh_boolean_expressions": {
+        "title": "BBEH: Boolean Expressions (Adversarial Logic)",
+        "description": "Adversarial nested boolean formulas.",
+        "url": "https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/bbeh_boolean_expressions/task.json",
+        "category_theoretic_tag": "Boolean Algebra & Reduction",
+    },
+}
+
 
 def _ensure_cache_dir():
     """Ensure data/benchmarks directory exists."""
@@ -448,9 +499,12 @@ def fetch_mmlu_pro(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
 def fetch_aime(year: int = 2025, limit: int = 30, offset: int = 0) -> List[Dict[str, Any]]:
     """
     Fetches official AIME (American Invitational Mathematics Examination) problems from Allen AI.
-    Widely recognized as one of the hardest reasoning benchmarks: standard/weak zero-shot LLMs
-    score <15% accuracy without test-time search. Every answer is an integer between 000 and 999.
+    If year is 2026, loads the fresh Feb 2026 competition dataset with zero pretraining contamination.
+    Every answer is an integer between 000 and 999.
     """
+    if year == 2026:
+        return fetch_aime_2026(limit=limit, offset=offset)
+        
     _ensure_cache_dir()
     cache_file = CACHE_DIR / f"aime_{year}.json"
     
@@ -562,6 +616,198 @@ def fetch_math500(level: int = 5, limit: int = 30, offset: int = 0) -> List[Dict
     return problems[offset : offset + limit]
 
 
+def fetch_bbeh_task(task_key: str = "bbeh_zebra_puzzles", limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches official BIG-Bench Extra Hard (BBEH) task items from Google DeepMind's repository.
+    BBEH is the adversarial 2025 successor to saturated BBH, where frontier models score 10-45%.
+    """
+    _ensure_cache_dir()
+    task_info = BBEH_TASKS.get(task_key, {
+        "title": f"BBEH: {task_key.replace('bbeh_', '').replace('_', ' ').title()}",
+        "description": "Google DeepMind BIG-Bench Extra Hard task.",
+        "url": f"https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/{task_key}/task.json",
+        "category_theoretic_tag": "Category-Theoretic Reduction",
+    })
+    
+    cache_file = CACHE_DIR / f"{task_key}.json"
+    raw_examples = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                raw_examples = json.load(f)
+        except Exception:
+            raw_examples = []
+            
+    if not raw_examples:
+        url = task_info.get("url") or f"https://raw.githubusercontent.com/google-deepmind/bbeh/main/bbeh/benchmark_tasks/{task_key}/task.json"
+        response = requests.get(url, timeout=25)
+        response.raise_for_status()
+        data = response.json()
+        raw_examples = data.get("examples", [])
+        try:
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(raw_examples, f, indent=2)
+        except Exception:
+            pass
+            
+    selected_slice = raw_examples[offset : offset + limit]
+    problems = []
+    
+    for idx, item in enumerate(selected_slice):
+        prob_id = f"{task_key}_{offset + idx}"
+        inp = item.get("input", "")
+        target = str(item.get("target", "")).strip()
+        
+        # Check for multiple choice options
+        valid_choices = re.findall(r"\(([A-Z])\)", inp)
+        gt_choice = target
+        if re.match(r"^\([A-Za-z0-9]\)$", target.strip()):
+            gt_choice = target.strip()[1:-1].strip()
+            
+        if "dyck" in task_key:
+            formatted_query = (
+                f"{inp}\n\n"
+                f"Provide the exact closing sequence of brackets directly."
+            )
+        elif valid_choices:
+            formatted_query = (
+                f"{inp}\n\n"
+                f"Provide the exact correct option letter ({', '.join(valid_choices)}) directly."
+            )
+        elif "arithmetic" in task_key:
+            formatted_query = (
+                f"{inp}\n\n"
+                f"Solve the mathematical calculation step by step, and provide the final numerical answer directly."
+            )
+        else:
+            formatted_query = (
+                f"{inp}\n\n"
+                f"Provide the exact final answer directly."
+            )
+            
+        problems.append({
+            "id": prob_id,
+            "benchmark": task_info["title"],
+            "title": f"{task_info['title']} #{offset + idx + 1}",
+            "question_text": inp.split("\n")[0] if "\n" in inp else inp[:100],
+            "query": formatted_query,
+            "valid_choices": valid_choices,
+            "ground_truth": gt_choice,
+            "raw_target": target,
+            "category_theoretic_tag": task_info.get("category_theoretic_tag", "Logic & Invariants"),
+        })
+        
+    return problems
+
+
+def fetch_aime_2026(limit: int = 30, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches brand-new official AIME 2026 (February 2026) problems with 0% pretraining contamination.
+    30 Olympiad competition problems with non-negative integer answers between 000 and 999.
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / "aime_2026.json"
+    
+    problems = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                problems = json.load(f)
+        except Exception:
+            problems = []
+            
+    if not problems:
+        parquet_url = "https://huggingface.co/datasets/MathArena/aime_2026/resolve/main/data/train-00000-of-00001.parquet"
+        df = pd.read_parquet(parquet_url)
+        for idx, row in df.iterrows():
+            p_idx = row.get("problem_idx", idx + 1)
+            p_id = f"aime_2026_{p_idx}"
+            prob_text = str(row["problem"]).strip()
+            ans = str(row["answer"]).strip()
+            clean_ans = str(int(ans)) if ans.isdigit() else ans
+            formatted_query = (
+                f"Problem:\n{prob_text}\n\n"
+                f"Solve the mathematical problem step by step. The answer is a non-negative integer between 000 and 999. "
+                f"Provide the final numerical answer directly."
+            )
+            problems.append({
+                "id": p_id,
+                "benchmark": "AIME 2026 (Olympiad)",
+                "title": f"AIME 2026 #{p_idx}",
+                "question_text": prob_text.split("\n")[0] if "\n" in prob_text else prob_text[:100],
+                "query": formatted_query,
+                "ground_truth": clean_ans,
+                "raw_answer": ans,
+                "year": 2026,
+                "valid_choices": [],
+            })
+        try:
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(problems, f, indent=2)
+        except Exception:
+            pass
+            
+    return problems[offset : offset + limit]
+
+
+def fetch_hmmt_feb_2026(limit: int = 33, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches problems from Harvard-MIT Math Tournament (HMMT February 2026).
+    Significantly harder than AIME, with single-digit frontier zero-shot accuracy (<10%).
+    Covers advanced Algebra, Combinatorics, Geometry, and Number Theory.
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / "hmmt_feb_2026.json"
+    
+    problems = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                problems = json.load(f)
+        except Exception:
+            problems = []
+            
+    if not problems:
+        parquet_url = "https://huggingface.co/datasets/MathArena/hmmt_feb_2026/resolve/main/data/train-00000-of-00001.parquet"
+        df = pd.read_parquet(parquet_url)
+        for idx, row in df.iterrows():
+            p_idx = row.get("problem_idx", idx + 1)
+            p_id = f"hmmt_feb_2026_{p_idx}"
+            prob_text = str(row["problem"]).strip()
+            ans = str(row["answer"]).strip()
+            ptype_raw = row.get("problem_type")
+            if isinstance(ptype_raw, (list, tuple)) and len(ptype_raw) > 0:
+                ptype = str(ptype_raw[0])
+            elif hasattr(ptype_raw, "__iter__") and not isinstance(ptype_raw, str) and len(ptype_raw) > 0:
+                ptype = str(list(ptype_raw)[0])
+            else:
+                ptype = str(ptype_raw or "Mathematics")
+                
+            formatted_query = (
+                f"Subject: {ptype} (Harvard-MIT Mathematics Tournament - February 2026)\n\n"
+                f"Problem:\n{prob_text}\n\n"
+                f"Solve the mathematical problem step by step, and provide the final answer directly."
+            )
+            problems.append({
+                "id": p_id,
+                "benchmark": f"HMMT Feb 2026 ({ptype})",
+                "title": f"HMMT Feb 2026 #{p_idx}: {ptype}",
+                "question_text": prob_text.split("\n")[0] if "\n" in prob_text else prob_text[:100],
+                "query": formatted_query,
+                "ground_truth": ans,
+                "subject": ptype,
+                "year": 2026,
+                "valid_choices": [],
+            })
+        try:
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(problems, f, indent=2)
+        except Exception:
+            pass
+            
+    return problems[offset : offset + limit]
+
+
 CUMULATIVE_COLUMNS = [
     "timestamp",
     "benchmark",
@@ -586,6 +832,16 @@ CUMULATIVE_COLUMNS = [
     "vanilla_error",
     "twostage_error",
 ]
+
+
+def normalize_math_str(s: str) -> str:
+    """Normalizes LaTeX math expressions and fractions for robust exact-match checking."""
+    s = str(s).strip()
+    s = re.sub(r'\\boxed\{([^}]+)\}', r'\1', s)
+    s = re.sub(r'\\frac\{([^}]+)\}\{([^}]+)\}', r'\1/\2', s)
+    s = s.replace('$', '').replace('\\left', '').replace('\\right', '').replace('{', '').replace('}', '').strip()
+    s = re.sub(r'\s+', '', s)
+    return s
 
 
 def extract_choice(
@@ -652,18 +908,25 @@ def evaluate_prediction(
     options: Optional[Dict[str, str]] = None,
 ) -> Tuple[bool, str]:
     """
-    Evaluates model prediction against ground truth.
+    Evaluates model prediction against ground truth across all benchmark modalities:
+    - Multiple-choice options (A-J)
+    - Bracket sequence parsing (Dyck languages)
+    - Pure numerical equivalence (GSM-Symbolic, GSM-NoOp, AIME, BBEH arithmetic)
+    - Comma-separated boolean lists (BBEH Web of Lies)
+    - LaTeX / Math expressions & fractions (HMMT Feb 2026, MATH-500)
+    - Substring / exact entity name matching (BBEH Zebra Puzzles, Spatial Reasoning)
+    
     Returns (is_correct, extracted_choice_or_status).
     """
     if not model_text or not str(model_text).strip() or str(model_text).lower() in ["nan", "none"]:
         return False, "No Response"
         
     text = str(model_text).strip()
-    clean_gt = ground_truth.strip()
+    clean_gt = str(ground_truth).strip()
     if re.match(r"^\([A-Za-z0-9]\)$", clean_gt):
         clean_gt = clean_gt[1:-1].strip()
         
-    # Check for bracket sequences (Dyck language)
+    # 1. Check for bracket sequences (Dyck language)
     if any(b in clean_gt for b in ["[", "]", "{", "}", "(", ")"]) and not re.match(r"^[A-J]$", clean_gt):
         norm_gt = clean_gt.replace(" ", "")
         norm_text = text.replace(" ", "")
@@ -674,7 +937,14 @@ def evaluate_prediction(
             return False, bracket_cand
         return False, text[:30]
         
-    # Check for numerical answers (GSM-Symbolic, GSM-NoOp)
+    # 2. Check for comma-separated sequences (e.g. 'no, no, no' in BBEH Web of Lies)
+    if "," in clean_gt and any(k in clean_gt.lower() for k in ["yes", "no", "true", "false"]):
+        gt_tokens = [t.strip().lower() for t in clean_gt.split(",")]
+        pred_tokens = [t.strip().lower() for t in re.findall(r"\b(?:yes|no|true|false)\b", text, re.IGNORECASE)]
+        if pred_tokens == gt_tokens or (len(pred_tokens) >= len(gt_tokens) and pred_tokens[-len(gt_tokens):] == gt_tokens):
+            return True, ", ".join(gt_tokens)
+            
+    # 3. Check for numerical answers (GSM-Symbolic, GSM-NoOp, AIME, BBEH arithmetic)
     clean_gt_num = clean_gt.replace(",", "").strip()
     is_numeric = False
     gt_float = 0.0
@@ -685,22 +955,22 @@ def evaluate_prediction(
         is_numeric = False
         
     if is_numeric and not re.match(r"^[A-J]$", clean_gt, re.IGNORECASE):
-        # 1. Look for #### format
+        # Look for #### format
         cand_num = None
         m = re.findall(r"####\s*(-?[\d,]+(?:\.\d+)?)", text)
         if m:
             cand_num = m[-1].replace(",", "").strip()
-        # 2. Look for \boxed{...}
+        # Look for \boxed{...}
         if not cand_num:
             m = re.findall(r"\\boxed\{(-?[\d,]+(?:\.\d+)?)\}", text)
             if m:
                 cand_num = m[-1].replace(",", "").strip()
-        # 3. Look for 'answer is ...'
+        # Look for 'answer is ...' or 'position ...'
         if not cand_num:
-            m = re.findall(r"(?:the\s+answer\s+is|answer\s+is|answer:?|total:?|result:?|equals?)\s*[:\$]?\s*(-?[\d,]+(?:\.\d+)?)", text, re.IGNORECASE)
+            m = re.findall(r"(?:the\s+answer\s+is|answer\s+is|answer:?|total:?|result:?|equals?|position:?|is\s+at\s+position)\s*[:\$]?\s*(-?[\d,]+(?:\.\d+)?)", text, re.IGNORECASE)
             if m:
                 cand_num = m[-1].replace(",", "").strip()
-        # 4. Fallback: last number in the response
+        # Fallback: last number in the response
         if not cand_num:
             nums = re.findall(r"-?[\d,]+(?:\.\d+)?", text)
             if nums:
@@ -719,6 +989,13 @@ def evaluate_prediction(
         preview = text.replace("\n", " ")[:30]
         return False, f"Unparsed ('{preview}...')"
         
+    # 4. Check for LaTeX / Math strings (HMMT Feb 2026, MATH-500)
+    norm_gt_math = normalize_math_str(clean_gt)
+    norm_text_math = normalize_math_str(text)
+    if norm_gt_math and len(norm_gt_math) > 1 and norm_gt_math.lower() in norm_text_math.lower():
+        return True, clean_gt
+
+    # 5. Multiple-choice extraction
     extracted = extract_choice(text, valid_choices, options)
     
     if not extracted:
@@ -731,6 +1008,431 @@ def evaluate_prediction(
         
     is_correct = (extracted.strip().upper() == clean_gt.strip().upper())
     return is_correct, extracted
+
+
+# -----------------------------------------------------------------------------
+# MASTER BENCHMARK REGISTRY & DIFFICULTY RANKING SYSTEM
+# -----------------------------------------------------------------------------
+BENCHMARK_REGISTRY: Dict[str, Dict[str, Any]] = {
+    # =========================================================================
+    # TIER 1: 💀 FRONTIER IMPOSSIBLE (<20% Frontier Zero-Shot Accuracy)
+    # =========================================================================
+    "hmmt_feb_2026": {
+        "id": "hmmt_feb_2026",
+        "title": "HMMT Feb 2026: Harvard-MIT Math Tournament",
+        "display_name": "[#1 • 💀 IMPOSSIBLE] HMMT Feb 2026: Harvard-MIT Math (<10% Frontier Acc)",
+        "rank": 1,
+        "tier": "💀 Frontier Impossible",
+        "tier_badge": "impossible",
+        "frontier_accuracy": "< 10%",
+        "year": 2026,
+        "freshness": "Feb 2026 (Zero Contamination)",
+        "category": "Olympiad+ Collegiate Mathematics",
+        "mechanism": "Morphism Composition & Invariants",
+        "description": "Collegiate/Olympiad math competition problems from Feb 2026. Single-digit accuracy for frontier models without specialized theorem provers.",
+        "loader": lambda limit, offset: fetch_hmmt_feb_2026(limit=limit, offset=offset),
+        "difficulty_score": 99,
+    },
+    "bbeh_zebra_puzzles": {
+        "id": "bbeh_zebra_puzzles",
+        "title": "BBEH: Zebra Puzzles (DeepMind 100+ Clue CSP)",
+        "display_name": "[#2 • 💀 IMPOSSIBLE] BBEH: Zebra Puzzles (DeepMind 100+ Clue CSP, 10-25% Acc)",
+        "rank": 2,
+        "tier": "💀 Frontier Impossible",
+        "tier_badge": "impossible",
+        "frontier_accuracy": "10 - 25%",
+        "year": 2025,
+        "freshness": "DeepMind BBEH (Adversarial)",
+        "category": "Constraint Satisfaction (CSP)",
+        "mechanism": "Relational Typing & Indexing Preservation",
+        "description": "Massive 100+ clue relational constraint satisfaction grid puzzles. Demands zero attention drift across dozens of mutually constraining attributes.",
+        "loader": lambda limit, offset: fetch_bbeh_task("bbeh_zebra_puzzles", limit=limit, offset=offset),
+        "difficulty_score": 97,
+    },
+    "bbeh_web_of_lies": {
+        "id": "bbeh_web_of_lies",
+        "title": "BBEH: Web of Lies (DeepMind Truth Propagation)",
+        "display_name": "[#3 • 💀 IMPOSSIBLE] BBEH: Web of Lies (DeepMind Truth Propagation, 15-30% Acc)",
+        "rank": 3,
+        "tier": "💀 Frontier Impossible",
+        "tier_badge": "impossible",
+        "frontier_accuracy": "15 - 30%",
+        "year": 2025,
+        "freshness": "DeepMind BBEH (Adversarial)",
+        "category": "Boolean Network Traversal",
+        "mechanism": "Graph Invariants & Truth Valuation",
+        "description": "Adversarial network of truth-tellers and liars. Requires deep graph cycle analysis and invariant propagation across multiple speakers.",
+        "loader": lambda limit, offset: fetch_bbeh_task("bbeh_web_of_lies", limit=limit, offset=offset),
+        "difficulty_score": 95,
+    },
+    "bbeh_multistep_arithmetic": {
+        "id": "bbeh_multistep_arithmetic",
+        "title": "BBEH: Multi-Step Arithmetic (DeepMind Chained Math)",
+        "display_name": "[#4 • 💀 IMPOSSIBLE] BBEH: Multi-Step Arithmetic (DeepMind Chained Math, 20-35% Acc)",
+        "rank": 4,
+        "tier": "💀 Frontier Impossible",
+        "tier_badge": "impossible",
+        "frontier_accuracy": "20 - 35%",
+        "year": 2025,
+        "freshness": "DeepMind BBEH (Adversarial)",
+        "category": "Long-Chain Arithmetic",
+        "mechanism": "Sequential Composition (SEQ)",
+        "description": "Deeply nested mathematical calculations requiring strict operator precedence and multi-step composition without arithmetic drift.",
+        "loader": lambda limit, offset: fetch_bbeh_task("bbeh_multistep_arithmetic", limit=limit, offset=offset),
+        "difficulty_score": 94,
+    },
+    "bbeh_shuffled_objects": {
+        "id": "bbeh_shuffled_objects",
+        "title": "BBEH: Tracking Shuffled Objects (DeepMind Adversarial Permutations)",
+        "display_name": "[#5 • 💀 IMPOSSIBLE] BBEH: Shuffled Objects (DeepMind Adversarial Permutations, 20-35% Acc)",
+        "rank": 5,
+        "tier": "💀 Frontier Impossible",
+        "tier_badge": "impossible",
+        "frontier_accuracy": "20 - 35%",
+        "year": 2025,
+        "freshness": "DeepMind BBEH (Adversarial)",
+        "category": "Adversarial State Tracking",
+        "mechanism": "Coordinate Indexing & State Mutation",
+        "description": "Dozens of repeated pairwise swaps, distractor discussions, and action repeats testing permutation state tracking across long contexts.",
+        "loader": lambda limit, offset: fetch_bbeh_task("bbeh_shuffled_objects", limit=limit, offset=offset),
+        "difficulty_score": 93,
+    },
+    "bbeh_dyck_languages": {
+        "id": "bbeh_dyck_languages",
+        "title": "BBEH: Dyck Languages (DeepMind Hard Bracket Recursion)",
+        "display_name": "[#6 • 💀 IMPOSSIBLE] BBEH: Dyck Languages (DeepMind Hard Bracket Recursion, 25-40% Acc)",
+        "rank": 6,
+        "tier": "💀 Frontier Impossible",
+        "tier_badge": "impossible",
+        "frontier_accuracy": "25 - 40%",
+        "year": 2025,
+        "freshness": "DeepMind BBEH (Adversarial)",
+        "category": "Pushdown Automaton Recursion",
+        "mechanism": "Tree Recursion & Stack Morphisms",
+        "description": "Complex nested bracket structures testing grammar invariants, pushdown stack automata, and recursive balance termination.",
+        "loader": lambda limit, offset: fetch_bbeh_task("bbeh_dyck_languages", limit=limit, offset=offset),
+        "difficulty_score": 91,
+    },
+    # =========================================================================
+    # TIER 2: 🔥 FRONTIER HARD (20% – 65% Frontier Accuracy)
+    # =========================================================================
+    "gsm_noop": {
+        "id": "gsm_noop",
+        "title": "GSM-NoOp: Math Reasoning with Adversarial Distractors",
+        "display_name": "[#7 • 🔥 HARD] GSM-NoOp: Math with Adversarial Distractors (40-65% Acc)",
+        "rank": 7,
+        "tier": "🔥 Frontier Hard",
+        "tier_badge": "hard",
+        "frontier_accuracy": "40 - 65%",
+        "year": 2024,
+        "freshness": "Audited Benchmark",
+        "category": "Adversarial Math Distractors",
+        "mechanism": "Guard Filtering & Invariant Preservation",
+        "description": "Injects irrelevant numerical distractors into GSM8K problems. Frontier CoT models frequently drop 20-50% accuracy due to attention hijacking.",
+        "loader": lambda limit, offset: fetch_gsm_noop(limit=limit, offset=offset),
+        "difficulty_score": 75,
+    },
+    "gpqa_diamond": {
+        "id": "gpqa_diamond",
+        "title": "GPQA Diamond: Google-Proof Graduate Science (PhD)",
+        "display_name": "[#8 • 🔥 HARD] GPQA Diamond: Google-Proof PhD Science (55-65% Acc)",
+        "rank": 8,
+        "tier": "🔥 Frontier Hard",
+        "tier_badge": "hard",
+        "frontier_accuracy": "55 - 65%",
+        "year": 2023,
+        "freshness": "NYU / Anthropic",
+        "category": "PhD-Level Science (Physics, Chem, Bio)",
+        "mechanism": "Multi-Domain Relational Typing",
+        "description": "Written by domain PhDs in quantum mechanics, organic synthesis, and molecular biology. Non-expert humans achieve 34% with full web access.",
+        "loader": lambda limit, offset: fetch_gpqa_diamond(limit=limit, offset=offset),
+        "difficulty_score": 70,
+    },
+    "aime_2026": {
+        "id": "aime_2026",
+        "title": "AIME 2026: American Invitational Mathematics Examination",
+        "display_name": "[#9 • 🔥 HARD] AIME 2026: Olympiad Math (Feb 2026, 0% Contamination, 60-70% Acc)",
+        "rank": 9,
+        "tier": "🔥 Frontier Hard",
+        "tier_badge": "hard",
+        "frontier_accuracy": "60 - 70%",
+        "year": 2026,
+        "freshness": "Feb 2026 (Zero Contamination)",
+        "category": "Olympiad High School Math",
+        "mechanism": "Combinatorics & Number Theory Morphisms",
+        "description": "Brand-new February 2026 competition problems. Exactly zero pretraining data leakage. Answers are 000-999 integers.",
+        "loader": lambda limit, offset: fetch_aime_2026(limit=limit, offset=offset),
+        "difficulty_score": 68,
+    },
+    "aime_2025": {
+        "id": "aime_2025",
+        "title": "AIME 2025: American Invitational Mathematics Examination",
+        "display_name": "[#10 • 🔥 HARD] AIME 2025: Olympiad Mathematics (60-73% Acc)",
+        "rank": 10,
+        "tier": "🔥 Frontier Hard",
+        "tier_badge": "hard",
+        "frontier_accuracy": "60 - 73%",
+        "year": 2025,
+        "freshness": "Allen AI / MAA",
+        "category": "Olympiad High School Math",
+        "mechanism": "Morphism Composition & Invariants",
+        "description": "Official 2025 AIME contest problems testing advanced number theory, geometry, and combinatorics.",
+        "loader": lambda limit, offset: fetch_aime(year=2025, limit=limit, offset=offset),
+        "difficulty_score": 65,
+    },
+    "math500_l5": {
+        "id": "math500_l5",
+        "title": "MATH-500 [Level 5]: Olympiad-Tier Competition Math",
+        "display_name": "[#11 • 🔥 HARD] MATH-500 [Level 5]: Olympiad Competition Math (65-75% Acc)",
+        "rank": 11,
+        "tier": "🔥 Frontier Hard",
+        "tier_badge": "hard",
+        "frontier_accuracy": "65 - 75%",
+        "year": 2024,
+        "freshness": "OpenAI Verified",
+        "category": "Competition Mathematics",
+        "mechanism": "Multi-Step Mathematical Proofs",
+        "description": "Hardest tier of the OpenAI MATH-500 benchmark, comprising AMC 12 and Olympiad difficulty competition problems.",
+        "loader": lambda limit, offset: fetch_math500(level=5, limit=limit, offset=offset),
+        "difficulty_score": 62,
+    },
+    # =========================================================================
+    # TIER 3: 🟡 MODERATE / APPROACHING SATURATION (65% – 85% Accuracy)
+    # =========================================================================
+    "mmlu_pro": {
+        "id": "mmlu_pro",
+        "title": "MMLU-Pro: Advanced 10-Option Multi-Discipline Reasoning",
+        "display_name": "[#12 • 🟡 MODERATE] MMLU-Pro: 10-Option Multi-Discipline (70-80% Acc)",
+        "rank": 12,
+        "tier": "🟡 Moderate",
+        "tier_badge": "moderate",
+        "frontier_accuracy": "70 - 80%",
+        "year": 2024,
+        "freshness": "TIGER-Lab 2024",
+        "category": "Academic Multi-Discipline (14 Fields)",
+        "mechanism": "Multi-Choice Deductive Typing",
+        "description": "Modern upgrade to saturated MMLU with 10 choices (A-J) and multi-step reasoning across 14 academic subjects.",
+        "loader": lambda limit, offset: fetch_mmlu_pro(limit=limit, offset=offset),
+        "difficulty_score": 45,
+    },
+    "aime_2024": {
+        "id": "aime_2024",
+        "title": "AIME 2024: American Invitational Mathematics Examination",
+        "display_name": "[#13 • 🟡 MODERATE] AIME 2024: Olympiad Mathematics (70-80% Acc)",
+        "rank": 13,
+        "tier": "🟡 Moderate",
+        "tier_badge": "moderate",
+        "frontier_accuracy": "70 - 80%",
+        "year": 2024,
+        "freshness": "MAA 2024 (Training Contamination)",
+        "category": "Olympiad High School Math",
+        "mechanism": "Morphism Composition",
+        "description": "Official 2024 AIME contest. Frontier models score relatively well due to partial training set contamination.",
+        "loader": lambda limit, offset: fetch_aime(year=2024, limit=limit, offset=offset),
+        "difficulty_score": 40,
+    },
+    "gsm_symbolic": {
+        "id": "gsm_symbolic",
+        "title": "GSM-Symbolic: Apple ML Mathematical Reasoning",
+        "display_name": "[#14 • 🟡 MODERATE] GSM-Symbolic: Apple ML Reasoning (85-90% Acc)",
+        "rank": 14,
+        "tier": "🟡 Moderate",
+        "tier_badge": "moderate",
+        "frontier_accuracy": "85 - 90%",
+        "year": 2024,
+        "freshness": "Apple ML Research",
+        "category": "Grade School Symbolic Math",
+        "mechanism": "Symbolic Substitution & Typing",
+        "description": "Symbolically templated variations of GSM8K. Largely solved by 2025/2026 frontier reasoning models.",
+        "loader": lambda limit, offset: fetch_gsm_symbolic(limit=limit, offset=offset),
+        "difficulty_score": 30,
+    },
+    # =========================================================================
+    # TIER 4: 📦 LEGACY / SATURATED (>85% – 95%+ Accuracy)
+    # =========================================================================
+    "tracking_shuffled_objects_seven_objects": {
+        "id": "tracking_shuffled_objects_seven_objects",
+        "title": "BBH: Tracking Shuffled Objects (7 Objects)",
+        "display_name": "[#15 • 📦 SATURATED] BBH: Tracking Shuffled Objects (7 Objects, ~80% Acc)",
+        "rank": 15,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "75 - 85%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "State Tracking",
+        "mechanism": "Index Tracking",
+        "description": "Swap 7 objects pairwise. Mostly solved by frontier reasoning models.",
+        "loader": lambda limit, offset: fetch_bbh_task("tracking_shuffled_objects_seven_objects", limit=limit, offset=offset),
+        "difficulty_score": 25,
+    },
+    "logical_deduction_three_objects": {
+        "id": "logical_deduction_three_objects",
+        "title": "BBH: Logical Deduction (3 Objects)",
+        "display_name": "[#16 • 📦 SATURATED] BBH: Logical Deduction (3 Objects, >85% Acc)",
+        "rank": 16,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 85%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "Spatial Deduction",
+        "mechanism": "Positional Indexing",
+        "description": "Deduce relative positions of 3 items from consistent clues. Saturated.",
+        "loader": lambda limit, offset: fetch_bbh_task("logical_deduction_three_objects", limit=limit, offset=offset),
+        "difficulty_score": 20,
+    },
+    "dyck_languages": {
+        "id": "dyck_languages",
+        "title": "BBH: Dyck Languages (Standard Brackets)",
+        "display_name": "[#17 • 📦 SATURATED] BBH: Dyck Languages (Standard Brackets, >85% Acc)",
+        "rank": 17,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 85%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "Bracket Matching",
+        "mechanism": "Pushdown Automaton",
+        "description": "Standard bracket closing task from BBH. Saturated.",
+        "loader": lambda limit, offset: fetch_bbh_task("dyck_languages", limit=limit, offset=offset),
+        "difficulty_score": 18,
+    },
+    "formal_fallacies": {
+        "id": "formal_fallacies",
+        "title": "BBH: Formal Fallacies",
+        "display_name": "[#18 • 📦 SATURATED] BBH: Formal Fallacies (>85% Acc)",
+        "rank": 18,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 85%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "Formal Deductive Logic",
+        "mechanism": "Deductive Proof Invariant",
+        "description": "Distinguish valid deductive reasoning from common formal fallacies. Saturated.",
+        "loader": lambda limit, offset: fetch_bbh_task("formal_fallacies", limit=limit, offset=offset),
+        "difficulty_score": 15,
+    },
+    "boolean_expressions": {
+        "id": "boolean_expressions",
+        "title": "BBH: Boolean Expressions",
+        "display_name": "[#19 • 📦 SATURATED] BBH: Boolean Expressions (>90% Acc)",
+        "rank": 19,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 90%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "Boolean Logic",
+        "mechanism": "Logic Reduction",
+        "description": "Nested True/False expressions. Trivial for modern models.",
+        "loader": lambda limit, offset: fetch_bbh_task("boolean_expressions", limit=limit, offset=offset),
+        "difficulty_score": 12,
+    },
+    "date_understanding": {
+        "id": "date_understanding",
+        "title": "BBH: Date Understanding",
+        "display_name": "[#20 • 📦 SATURATED] BBH: Date Understanding (>90% Acc)",
+        "rank": 20,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 90%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "Temporal Math",
+        "mechanism": "Temporal Calculation",
+        "description": "Calendar and relative date reasoning. Saturated.",
+        "loader": lambda limit, offset: fetch_bbh_task("date_understanding", limit=limit, offset=offset),
+        "difficulty_score": 10,
+    },
+    "tracking_shuffled_objects_five_objects": {
+        "id": "tracking_shuffled_objects_five_objects",
+        "title": "BBH: Tracking Shuffled Objects (5 Objects)",
+        "display_name": "[#21 • 📦 SATURATED] BBH: Tracking Shuffled Objects (5 Objects, >90% Acc)",
+        "rank": 21,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 90%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "State Tracking",
+        "mechanism": "Index Tracking",
+        "description": "Swap 5 objects pairwise. Saturated.",
+        "loader": lambda limit, offset: fetch_bbh_task("tracking_shuffled_objects_five_objects", limit=limit, offset=offset),
+        "difficulty_score": 8,
+    },
+    "tracking_shuffled_objects_three_objects": {
+        "id": "tracking_shuffled_objects_three_objects",
+        "title": "BBH: Tracking Shuffled Objects (3 Objects)",
+        "display_name": "[#22 • 📦 SATURATED] BBH: Tracking Shuffled Objects (3 Objects, >95% Acc)",
+        "rank": 22,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 95%",
+        "year": 2022,
+        "freshness": "BIG-Bench 2022",
+        "category": "State Tracking",
+        "mechanism": "Index Tracking",
+        "description": "Swap 3 objects pairwise. Completely saturated.",
+        "loader": lambda limit, offset: fetch_bbh_task("tracking_shuffled_objects_three_objects", limit=limit, offset=offset),
+        "difficulty_score": 5,
+    },
+    "ARC-Challenge": {
+        "id": "ARC-Challenge",
+        "title": "AI2 ARC-Challenge",
+        "display_name": "[#23 • 📦 SATURATED] AI2 ARC-Challenge (Grade School Science, >95% Acc)",
+        "rank": 23,
+        "tier": "📦 Legacy Saturated",
+        "tier_badge": "saturated",
+        "frontier_accuracy": "> 95%",
+        "year": 2018,
+        "freshness": "AI2 2018 (Completely Solved)",
+        "category": "Grade-School Science",
+        "mechanism": "Direct Multiple Choice",
+        "description": "Grade-school multiple choice science questions from 2018. Completely solved by all frontier LLMs.",
+        "loader": lambda limit, offset: fetch_arc_challenge(limit=limit, offset=offset),
+        "difficulty_score": 2,
+    },
+}
+
+
+def get_sorted_benchmarks(sort_mode: str = "difficulty", tier_filter: Optional[str] = None) -> List[str]:
+    """
+    Returns benchmark IDs sorted according to sort_mode:
+    - 'difficulty': Hardest first (Rank 1 -> 23)
+    - 'difficulty_asc': Easiest first (Rank 23 -> 1)
+    - 'newest': Fresh 2026 benchmarks first
+    - 'name': Alphabetical by title
+    Optionally filters by tier ('impossible', 'hard', 'moderate', 'saturated').
+    """
+    items = list(BENCHMARK_REGISTRY.values())
+    
+    if tier_filter and tier_filter != "all":
+        items = [b for b in items if b.get("tier_badge") == tier_filter]
+        
+    if sort_mode == "difficulty":
+        items.sort(key=lambda b: b.get("rank", 999))
+    elif sort_mode == "difficulty_asc":
+        items.sort(key=lambda b: -b.get("rank", 0))
+    elif sort_mode == "newest":
+        items.sort(key=lambda b: (-b.get("year", 0), b.get("rank", 999)))
+    elif sort_mode == "name":
+        items.sort(key=lambda b: b.get("title", ""))
+        
+    return [b["id"] for b in items]
+
+
+def load_benchmark_problems(bench_key: str, limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
+    """Dispatches loading for any registered benchmark ID or subtask."""
+    if bench_key in BENCHMARK_REGISTRY:
+        return BENCHMARK_REGISTRY[bench_key]["loader"](limit, offset)
+    elif bench_key in BBEH_TASKS:
+        return fetch_bbeh_task(bench_key, limit=limit, offset=offset)
+    elif bench_key in BBH_TASKS:
+        return fetch_bbh_task(bench_key, limit=limit, offset=offset)
+    else:
+        raise ValueError(f"Unknown benchmark identifier: '{bench_key}'. Available: {list(BENCHMARK_REGISTRY.keys())}")
 
 
 def load_cumulative_results() -> pd.DataFrame:
