@@ -15,7 +15,19 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 
-from schema import ReasoningContract
+import importlib
+import schema
+try:
+    importlib.reload(schema)
+except Exception:
+    pass
+from schema import ReasoningContract, StaticContract
+
+import pipeline
+try:
+    importlib.reload(pipeline)
+except Exception:
+    pass
 from pipeline import (
     run_vanilla,
     compile_and_validate_contract,
@@ -393,13 +405,18 @@ with tab_play:
                         unsafe_allow_html=True,
                     )
                     
-                    # Program Operations Badges
-                    st.markdown("**Synthesized Operations Program:**")
-                    badge_html = ""
-                    for i, step in enumerate(contract.program):
-                        op_cls = f"badge-{step.op.lower()}"
-                        badge_html += f'<span class="badge {op_cls}">Step {i+1}: {step.op}</span> '
-                    st.markdown(badge_html, unsafe_allow_html=True)
+                    # Program Operations Badges or Canonical Transformations
+                    if hasattr(contract, "program") and contract.program:
+                        st.markdown("**Synthesized Operations Program:**")
+                        badge_html = ""
+                        for i, step in enumerate(contract.program):
+                            op_cls = f"badge-{step.op.lower()}"
+                            badge_html += f'<span class="badge {op_cls}">Step {i+1}: {step.op}</span> '
+                        st.markdown(badge_html, unsafe_allow_html=True)
+                    elif hasattr(contract, "transformations") and contract.transformations:
+                        st.markdown("**Essential Canonical Transformations:**")
+                        trans_html = "".join([f"<li>{t}</li>" for t in contract.transformations])
+                        st.markdown(f'<ul style="margin-bottom: 10px; padding-left: 20px; font-size: 0.9rem; color: #e6edf3;">{trans_html}</ul>', unsafe_allow_html=True)
                     
                     # Guards & Invariants Box
                     guards_list_html = "".join([f"<li>{g}</li>" for g in contract.guards])
@@ -422,7 +439,10 @@ with tab_play:
                         if hasattr(contract, "goal") and hasattr(contract.goal, "success"):
                             st.markdown(f"**Success Criterion (Loss Function):** *{contract.goal.success}*")
                         st.markdown(f"**Render Format:** `{contract.render_format}`")
-                        st.markdown(f"**Givens:** {contract.givens}")
+                        if hasattr(contract, "transformations") and contract.transformations:
+                            st.markdown(f"**Canonical Transformations:** {contract.transformations}")
+                        elif hasattr(contract, "givens"):
+                            st.markdown(f"**Givens:** {contract.givens}")
                         st.markdown(f"**Identified Unknowns / Traps:** {contract.unknowns}")
                         
                     # Real Fan-Out & Branching Display

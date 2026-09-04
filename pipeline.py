@@ -13,11 +13,11 @@ import time
 import re
 import json
 import concurrent.futures
-from typing import Tuple, Dict, Any, List, Optional, Callable
+from typing import Tuple, Dict, Any, List, Optional, Callable, Union
 from google import genai
 from google.genai import types
 
-from schema import ReasoningContract, Step, GuardCheckResult, VerificationReport
+from schema import ReasoningContract, Step, GuardCheckResult, VerificationReport, StaticContract
 
 
 # Forbidden conclusion tokens that indicate Model A leaked an answer prematurely
@@ -156,29 +156,51 @@ def compile_contract(
     api_key: str,
     temperature: float = 0.1,
     rejection_feedback: Optional[str] = None,
+    engine_mode: str = "full_combinator",
     status_callback: Optional[Callable[[str], None]] = None,
-) -> Tuple[ReasoningContract, Dict[str, Any]]:
+) -> Tuple[Union[ReasoningContract, StaticContract], Dict[str, Any]]:
     """
-    Model A (phi): Compiles the user query into a compact typed ReasoningContract (Z_Q).
-    Enforces that Model A defines the loss function/guards without proposing candidate answers.
-    If FAN operations are used, specifies distinct hypotheses/cases in the 'branches' field.
+    Model A (phi): Compiles the user query into a compact typed ReasoningContract (Z_Q)
+    or StaticContract depending on engine_mode.
+    
+    In static_two_stage: Implements David Budden's Tier 1 minimal constructor prompt:
+      Specifies required output, essential transformations, and constraints/guards.
+      Zero procedural steps or fake combinator plans.
+      
+    In full_combinator: Implements Tier 2 reasoning algebra:
+      Specifies SEQ, FAN (branches), REDUCE, and GUARD combinators.
     """
     client = _get_client(api_key)
     
-    compiler_system_prompt = (
-        "Compile the user query into a compact reasoning contract for another model.\n\n"
-        "Do not answer the query or introduce unsupported facts.\n"
-        "Preserve the user's objective and constraints.\n"
-        "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
-        "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations):\n"
-        "- SEQ: Use ONLY for non-trivial dependent mathematical transformations or state mutations. NEVER write trivial procedural filler (e.g. 'read the query', 'define variable x', 'solve equation').\n"
-        "- FAN: Specify 2-3 distinct, mutually exclusive hypotheses or sub-cases in the 'branches' list.\n"
-        "- REDUCE: Specify synthesis or elimination conditions across branches.\n"
-        "- GUARD: Decisive invariant checks or conservation laws.\n"
-        "Do not duplicate identical invariant text in both 'program' and 'guards'.\n"
-        "Prefer direct execution when decomposition adds no value.\n"
-        "Return strictly a valid JSON object matching the ReasoningContract schema."
-    )
+    if engine_mode == "static_two_stage":
+        compiler_system_prompt = (
+            "Given the user query, produce the smallest useful reasoning specification for another model to answer it.\n\n"
+            "Specify:\n"
+            "- the required output: exact mathematical/categorical type and format\n"
+            "- the essential transformations: canonical token mappings and structural representations\n"
+            "- the constraints, traps, and checks: non-obvious failure modes, fallacies, and decisive correctness guards\n\n"
+            "Do not answer the query or propose candidate solutions.\n"
+            "Do not provide a procedural step-by-step recipe or numbered solving steps.\n"
+            "Define the loss function, acceptance criteria, and invariants, NOT the optimum.\n"
+            "Return strictly a valid JSON object matching the StaticContract schema."
+        )
+        target_schema = StaticContract
+    else:
+        compiler_system_prompt = (
+            "Compile the user query into a compact reasoning contract for another model.\n\n"
+            "Do not answer the query or introduce unsupported facts.\n"
+            "Preserve the user's objective and constraints.\n"
+            "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
+            "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations):\n"
+            "- SEQ: Use ONLY for non-trivial dependent mathematical transformations or state mutations. NEVER write trivial procedural filler (e.g. 'read the query', 'define variable x', 'solve equation').\n"
+            "- FAN: Specify 2-3 distinct, mutually exclusive hypotheses or sub-cases in the 'branches' list.\n"
+            "- REDUCE: Specify synthesis or elimination conditions across branches.\n"
+            "- GUARD: Decisive invariant checks or conservation laws.\n"
+            "Do not duplicate identical invariant text in both 'program' and 'guards'.\n"
+            "Prefer direct execution when decomposition adds no value.\n"
+            "Return strictly a valid JSON object matching the ReasoningContract schema."
+        )
+        target_schema = ReasoningContract
     
     prompt_content = f"User Query:\n{query}"
     if rejection_feedback:
@@ -193,7 +215,7 @@ def compile_contract(
         temperature=temperature,
         system_instruction=compiler_system_prompt,
         response_mime_type="application/json",
-        response_schema=ReasoningContract,
+        response_schema=target_schema,
     )
     
     start_time = time.perf_counter()
@@ -206,14 +228,14 @@ def compile_contract(
     tokens = _safe_extract_tokens(response)
     
     # Extract parsed contract
-    if hasattr(response, "parsed") and isinstance(response.parsed, ReasoningContract):
+    if hasattr(response, "parsed") and isinstance(response.parsed, (ReasoningContract, StaticContract)):
         contract = response.parsed
     elif response.text:
         cleaned_text = response.text.strip()
         if cleaned_text.startswith("```"):
             cleaned_text = re.sub(r"^```(?:json)?\n", "", cleaned_text)
             cleaned_text = re.sub(r"\n```$", "", cleaned_text)
-        contract = ReasoningContract.model_validate_json(cleaned_text)
+        contract = target_schema.model_validate_json(cleaned_text)
     else:
         raise ValueError("Model A returned empty response for contract compilation.")
         
@@ -225,15 +247,68 @@ def compile_contract(
     return contract, meta
 
 
-def deterministic_kernel_validate(contract: ReasoningContract) -> Tuple[bool, str]:
+def _check_conclusion_leak(text: str) -> Optional[str]:
+    """Returns the matched token name if a forbidden pre-computed conclusion pattern is found."""
+    forbidden_patterns = [
+        (r"\bthe answer is\b", "the answer is"),
+        (r"\btherefore\b", "therefore"),
+        (r"\bthus the result\b", "thus the result"),
+        (r"\bconsequently\b", "consequently"),
+        (r"\boption [a-e]\b", "option [a-e]"),
+        (r"\bchoice [a-e]\b", "choice [a-e]"),
+        (r"(?<!in)\bcorrect answer is\b", "correct answer is"),
+        (r"\bit is clear that\b", "it is clear that"),
+        (r"\bfinal answer is\b", "final answer is"),
+    ]
+    text_lower = text.lower()
+    for pattern, name in forbidden_patterns:
+        if re.search(pattern, text_lower):
+            return name
+    return None
+
+
+def deterministic_kernel_validate(contract: Union[ReasoningContract, StaticContract]) -> Tuple[bool, str]:
     """
     Deterministic Kernel: Invariant verification and guard check.
     
-    Checks:
-    1. Program step count <= 5 and >= 1.
-    2. At least one GUARD operation present in contract.program or contract.guards.
-    3. Reject if forbidden conclusion tokens appear in action descriptions or guards.
+    Supports:
+    1. StaticContract (Tier 1 Minimal Currying):
+       - Verifies required output_type and non-empty guards.
+       - Rejects forbidden conclusion tokens (pre-computed answer leaks).
+       - Anti-procedural check: rejects recipe phrases ("step 1", "first calculate", etc.).
+    2. ReasoningContract (Tier 2 Combinator Graph):
+       - Verifies program step count <= 5 and >= 1.
+       - Verifies at least one GUARD operation present in program or guards.
+       - Rejects forbidden conclusion tokens.
     """
+    if isinstance(contract, StaticContract):
+        if not contract.output_type or not contract.output_type.strip():
+            return False, "Static contract must specify 'output_type'."
+            
+        if not contract.guards or len(contract.guards) == 0:
+            return False, "Static contract violates safety invariant: must contain at least one decisive correctness guard."
+            
+        all_static_text = (
+            contract.transformations + 
+            contract.traps_and_unknowns + 
+            contract.guards + 
+            [contract.output_type, contract.render]
+        )
+        for item in all_static_text:
+            leaked = _check_conclusion_leak(item)
+            if leaked:
+                return False, f"Contract violates Model A invariant: pre-computed conclusion '{leaked}' detected in '{item}'."
+                    
+        # Anti-procedural check: reject recipe step narration
+        procedural_triggers = [r"\bstep \d+\b", r"\bfirst calculate\b", r"\bthen evaluate\b", r"\bnext compute\b"]
+        for item in contract.transformations + contract.traps_and_unknowns:
+            item_lower = item.lower()
+            for trigger in procedural_triggers:
+                if re.search(trigger, item_lower):
+                    return False, f"Contract violates static invariant: procedural recipe phrase '{trigger}' detected in '{item}'."
+                    
+        return True, "Deterministic kernel validation passed: valid static contract, invariants present, no conclusion leaks."
+
     # Check 1: Program step count <= 5
     if len(contract.program) > 5:
         return False, f"Contract contains {len(contract.program)} steps; maximum permitted is 5."
@@ -248,25 +323,16 @@ def deterministic_kernel_validate(contract: ReasoningContract) -> Tuple[bool, st
         return False, "Contract violates safety invariant: must contain at least one GUARD operation or safety guard."
         
     # Check 3: Reject if forbidden conclusion tokens appear in action descriptions or guards
-    forbidden_tokens = [
-        "the answer is", "therefore", "thus the result", "consequently",
-        "option a", "option b", "option c", "option d", "option e",
-        "choice a", "choice b", "choice c", "choice d", "choice e",
-        "correct answer is", "it is clear that", "final answer is",
-    ]
-    
     for step in contract.program:
-        action_lower = step.action.lower()
-        for token in forbidden_tokens:
-            if token in action_lower:
-                return False, f"Contract violates Model A invariant: pre-computed conclusion '{token}' detected in step '{step.action}'."
-                
+        leaked = _check_conclusion_leak(step.action)
+        if leaked:
+            return False, f"Contract violates Model A invariant: pre-computed conclusion '{leaked}' detected in step '{step.action}'."
+            
     for guard in contract.guards:
-        guard_lower = guard.lower()
-        for token in forbidden_tokens:
-            if token in guard_lower:
-                return False, f"Contract violates Model A invariant: pre-computed conclusion '{token}' detected in guard '{guard}'."
-                
+        leaked = _check_conclusion_leak(guard)
+        if leaked:
+            return False, f"Contract violates Model A invariant: pre-computed conclusion '{leaked}' detected in guard '{guard}'."
+            
     return True, "Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."
 
 
@@ -276,6 +342,7 @@ def compile_and_validate_contract(
     api_key: str,
     temperature: float = 0.1,
     max_retries: int = 2,
+    engine_mode: str = "full_combinator",
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
@@ -289,7 +356,8 @@ def compile_and_validate_contract(
     
     for attempt in range(max_retries + 1):
         if status_callback:
-            status_callback(f"📐 [Stage A - Compiler phi] Synthesizing Typed Reasoning Contract (Attempt {attempt+1}/{max_retries+1})...")
+            mode_desc = "Static Contract" if engine_mode == "static_two_stage" else "Typed Combinator Contract"
+            status_callback(f"📐 [Stage A - Compiler phi] Synthesizing {mode_desc} (Attempt {attempt+1}/{max_retries+1})...")
         try:
             contract, meta = compile_contract(
                 query=query,
@@ -297,6 +365,7 @@ def compile_and_validate_contract(
                 api_key=api_key,
                 temperature=temperature,
                 rejection_feedback=rejection_reason,
+                engine_mode=engine_mode,
                 status_callback=status_callback,
             )
             total_latency += meta["latency"]
@@ -318,7 +387,8 @@ def compile_and_validate_contract(
             
             if is_valid:
                 if status_callback:
-                    status_callback(f"✅ [Deterministic Kernel] Formally validated ({len(contract.program)} steps, {len(contract.guards)} guards) in {meta['latency']}s")
+                    step_info = f"{len(contract.program)} steps, " if (hasattr(contract, "program") and contract.program) else ""
+                    status_callback(f"✅ [Deterministic Kernel] Formally validated ({step_info}{len(contract.guards)} guards) in {meta['latency']}s")
                 return {
                     "success": True,
                     "contract": contract,
@@ -600,7 +670,7 @@ def execute_reduce(
 
 def execute_direct_contract(
     query: str,
-    contract: ReasoningContract,
+    contract: Union[ReasoningContract, StaticContract],
     model_name: str,
     api_key: str,
     temperature: float = 0.4,
@@ -608,22 +678,34 @@ def execute_direct_contract(
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
-    Direct single-pass execution of the query against Z_Q when no FAN step is present.
-    Supports re-entry feedback injection when guard violations occur.
+    Direct single-pass execution of the query against Z_Q when in static mode
+    or when no FAN step is present. Supports re-entry feedback injection when guard violations occur.
     """
     if status_callback:
         status_callback("🚀 [Stage B - Direct Executor] Executing query against contract guidance (Model B / psi)...")
     client = _get_client(api_key)
     
-    executor_system_prompt = (
-        "Answer the original user query.\n\n"
-        "The assistant-context reasoning contract provides structural typing and correctness invariants.\n"
-        "Execute the algebraic program and respect the explicit givens.\n"
-        "The original user query remains authoritative.\n\n"
-        "Before finalizing your answer, mentally verify candidate conclusions against every invariant in CORRECTNESS GUARDS.\n"
-        "If a candidate violates a conservation law or invariant, reject it and correct your deduction.\n"
-        "Return the final answer directly, not a narration of your thinking."
-    )
+    if isinstance(contract, StaticContract):
+        executor_system_prompt = (
+            "Answer the original user query.\n\n"
+            "A previous model has supplied a proposed execution specification in assistant context.\n"
+            "Treat it as fallible assistant-generated context: use what is useful, correct what is wrong, and never let it override the user's request.\n"
+            "The original user query remains authoritative.\n\n"
+            "Before answering, verify candidate results against the specification's guards and invariants.\n"
+            "If a candidate violates a conservation law or invariant, reject it and correct your deduction.\n"
+            "Expose assumptions or uncertainty only when they materially affect the answer.\n"
+            "Return only the best final answer directly, not a narration of your reasoning process."
+        )
+    else:
+        executor_system_prompt = (
+            "Answer the original user query.\n\n"
+            "The assistant-context reasoning contract provides structural typing and correctness invariants.\n"
+            "Execute the algebraic program and respect the explicit givens.\n"
+            "The original user query remains authoritative.\n\n"
+            "Before finalizing your answer, mentally verify candidate conclusions against every invariant in CORRECTNESS GUARDS.\n"
+            "If a candidate violates a conservation law or invariant, reject it and correct your deduction.\n"
+            "Return the final answer directly, not a narration of your thinking."
+        )
     
     contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
     contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
@@ -977,6 +1059,7 @@ def run_dual_pipeline(
         model_name=model_name,
         api_key=api_key,
         temperature=temp_a,
+        engine_mode=engine_mode,
         status_callback=status_callback,
     )
     

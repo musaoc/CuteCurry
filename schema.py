@@ -5,7 +5,7 @@ Defines strict schema contracts for the Category-Theoretic proposal-check-execut
 two-stage reasoning pipeline inspired by David Budden's architecture.
 """
 
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 
@@ -124,4 +124,78 @@ class ReasoningContract(BaseModel):
     def render_format(self) -> str:
         """Backward compatibility for existing callers."""
         return self.render
+
+
+class StaticContract(BaseModel):
+    """
+    Tier 1 Minimal Reasoning Contract (Z_Q) for Static Two-Stage Execution.
+    Directly implements David Budden's original constructor specification:
+    - Required output: categorical/mathematical type and format
+    - Essential transformations: canonical token mappings and structural representations
+    - Constraints, traps, & checks: failure modes to avoid and decisive invariant guards.
+    Zero procedural program steps.
+    """
+    output_type: str = Field(
+        description="Target mathematical or categorical type (e.g., integer, boolean, probability in [0, 1])."
+    )
+    transformations: List[str] = Field(
+        default_factory=list,
+        description="Essential canonical transformations (e.g. word numbers to digits, coordinate frames, AST representations)."
+    )
+    traps_and_unknowns: List[str] = Field(
+        default_factory=list,
+        description="Material unknowns, non-commutativity traps, piecewise condition boundaries, and fallacies to avoid."
+    )
+    guards: List[str] = Field(
+        description="Decisive correctness invariants, conservation laws, or domain rules that falsify invalid answers."
+    )
+    render: str = Field(
+        description="Strict formatting directive for the terminal answer."
+    )
+
+    def to_algebraic_spec(self) -> str:
+        """
+        Renders Z_Q as a compact specification for Model B in static execution.
+        """
+        sections = []
+        if self.output_type:
+            sections.append(f"REQUIRED OUTPUT TYPE:\n- {self.output_type}")
+        if self.transformations:
+            t_lines = "\n".join([f"- {t}" for t in self.transformations])
+            sections.append(f"ESSENTIAL TRANSFORMATIONS:\n{t_lines}")
+        if self.traps_and_unknowns:
+            u_lines = "\n".join([f"- {u}" for u in self.traps_and_unknowns])
+            sections.append(f"CONSTRAINTS, TRAPS & UNKNOWNS TO AVOID:\n{u_lines}")
+        if self.guards:
+            g_lines = "\n".join([f"- {g}" for g in self.guards])
+            sections.append(f"CORRECTNESS GUARDS & INVARIANTS:\n{g_lines}")
+        if self.render:
+            sections.append(f"RENDER FORMAT:\n- {self.render}")
+        return "\n\n".join(sections)
+
+    @property
+    def answer_type(self) -> str:
+        """Backward compatibility for existing callers."""
+        return self.output_type
+
+    @property
+    def render_format(self) -> str:
+        """Backward compatibility for existing callers."""
+        return self.render
+
+    @property
+    def unknowns(self) -> List[str]:
+        """Backward compatibility for existing callers."""
+        return self.traps_and_unknowns
+
+    @property
+    def givens(self) -> List[str]:
+        """Backward compatibility for existing callers."""
+        return self.transformations
+
+    @property
+    def program(self) -> List[Any]:
+        """Backward compatibility: static contract has no procedural program."""
+        return []
+
 
