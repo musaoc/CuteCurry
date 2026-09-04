@@ -19,6 +19,8 @@ import pandas as pd
 
 CACHE_DIR = Path("data/benchmarks")
 RESULTS_CSV = CACHE_DIR / "eval_results.csv"
+RESULTS_STATIC_CSV = CACHE_DIR / "eval_results_static.csv"
+RESULTS_COMBINATOR_CSV = CACHE_DIR / "eval_results_combinator.csv"
 
 BBH_TASKS = {
     "dyck_languages": {
@@ -810,6 +812,7 @@ def fetch_hmmt_feb_2026(limit: int = 33, offset: int = 0) -> List[Dict[str, Any]
 
 CUMULATIVE_COLUMNS = [
     "timestamp",
+    "engine_mode",
     "benchmark",
     "problem_id",
     "question",
@@ -1435,12 +1438,29 @@ def load_benchmark_problems(bench_key: str, limit: int = 100, offset: int = 0) -
         raise ValueError(f"Unknown benchmark identifier: '{bench_key}'. Available: {list(BENCHMARK_REGISTRY.keys())}")
 
 
-def load_cumulative_results() -> pd.DataFrame:
-    """Loads existing cumulative evaluation results from disk CSV with complete sanitization."""
+def get_results_csv_path(engine_mode: str = "full_combinator") -> Path:
+    """Returns the dedicated CSV path for the given engine mode, seeding static CSV from legacy data if needed."""
     _ensure_cache_dir()
-    if RESULTS_CSV.exists():
+    if engine_mode == "static_two_stage":
+        if not RESULTS_STATIC_CSV.exists() and RESULTS_CSV.exists():
+            try:
+                legacy_df = pd.read_csv(RESULTS_CSV)
+                if "engine_mode" not in legacy_df.columns:
+                    legacy_df.insert(1, "engine_mode", "static_two_stage")
+                legacy_df.to_csv(RESULTS_STATIC_CSV, index=False)
+            except Exception:
+                pass
+        return RESULTS_STATIC_CSV
+    return RESULTS_COMBINATOR_CSV
+
+
+def load_cumulative_results(engine_mode: str = "full_combinator") -> pd.DataFrame:
+    """Loads existing cumulative evaluation results from mode-specific disk CSV with complete sanitization."""
+    _ensure_cache_dir()
+    target_csv = get_results_csv_path(engine_mode)
+    if target_csv.exists():
         try:
-            df = pd.read_csv(RESULTS_CSV)
+            df = pd.read_csv(target_csv)
             # Map legacy columns if present
             if "vanilla_raw" in df.columns and "vanilla_raw_output" not in df.columns:
                 df["vanilla_raw_output"] = df["vanilla_raw"]
@@ -1470,8 +1490,12 @@ def load_cumulative_results() -> pd.DataFrame:
                 if col not in df.columns:
                     df[col] = None
                     
+            if "engine_mode" not in df.columns or df["engine_mode"].isnull().all():
+                df["engine_mode"] = engine_mode
+                
             # Sanitize NaNs so they never print literal 'nan' on screen
             df = df.fillna({
+                "engine_mode": engine_mode,
                 "vanilla_raw_output": "[No response recorded]",
                 "stage_b_raw_output": "[No response recorded]",
                 "vanilla_error": "",
@@ -1505,6 +1529,7 @@ def load_cumulative_results() -> pd.DataFrame:
                         "problem_id": row.get("problem_id", ""),
                         "question": row.get("question", ""),
                         "ground_truth": row.get("ground_truth", ""),
+                        "engine_mode": row.get("engine_mode", engine_mode),
                         "vanilla_model": {
                             "extracted_choice": row.get("vanilla_extracted_choice", ""),
                             "status": row.get("vanilla_status", ""),
@@ -1534,14 +1559,21 @@ def load_cumulative_results() -> pd.DataFrame:
     return pd.DataFrame(columns=CUMULATIVE_COLUMNS)
 
 
-def save_cumulative_results(df: pd.DataFrame):
-    """Saves cumulative results DataFrame to disk CSV."""
+def save_cumulative_results(df: pd.DataFrame, engine_mode: str = "full_combinator"):
+    """Saves cumulative results DataFrame to mode-specific disk CSV."""
     _ensure_cache_dir()
-    df.to_csv(RESULTS_CSV, index=False)
+    target_csv = get_results_csv_path(engine_mode)
+    df.to_csv(target_csv, index=False)
 
 
-def clear_cumulative_results():
-    """Clears the cumulative CSV file."""
-    if RESULTS_CSV.exists():
-        RESULTS_CSV.unlink()
+def clear_cumulative_results(engine_mode: Optional[str] = None):
+    """Clears the cumulative CSV file for the given engine mode, or all if None."""
+    if engine_mode is not None:
+        target_csv = get_results_csv_path(engine_mode)
+        if target_csv.exists():
+            target_csv.unlink()
+    else:
+        for p in [RESULTS_COMBINATOR_CSV, RESULTS_STATIC_CSV, RESULTS_CSV]:
+            if p.exists():
+                p.unlink()
 

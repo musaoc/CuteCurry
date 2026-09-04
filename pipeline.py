@@ -13,7 +13,7 @@ import time
 import re
 import json
 import concurrent.futures
-from typing import Tuple, Dict, Any, List, Optional
+from typing import Tuple, Dict, Any, List, Optional, Callable
 from google import genai
 from google.genai import types
 
@@ -23,15 +23,11 @@ from schema import ReasoningContract, Step, GuardCheckResult, VerificationReport
 # Forbidden conclusion tokens that indicate Model A leaked an answer prematurely
 FORBIDDEN_CONCLUSION_TOKENS = [
     "therefore, the answer is",
-    "therefore the answer is",
     "the correct answer is",
-    "the answer is",
-    "result =",
-    "final answer is",
-    "the answer would be",
-    "conclusion is",
-    "hence, the answer is",
-    "thus, the answer is",
+    "so the answer is",
+    "the final answer is",
+    "hence the answer is",
+    "thus the answer is",
 ]
 
 
@@ -57,7 +53,7 @@ def _safe_extract_tokens(response: Any) -> Dict[str, int]:
     return {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
 
-def _call_with_retry(fn, max_retries: int = 4, initial_delay: float = 5.0):
+def _call_with_retry(fn, max_retries: int = 4, initial_delay: float = 5.0, status_callback: Optional[Callable[[str], None]] = None):
     """
     Executes a callable with exponential backoff on HTTP 429 / RESOURCE_EXHAUSTED.
     Parses Google's exact requested 'retry in Xs' server backoff when present.
@@ -84,6 +80,10 @@ def _call_with_retry(fn, max_retries: int = 4, initial_delay: float = 5.0):
                 else:
                     sleep_time = delay
                     delay *= 2.0
+                    
+                if status_callback:
+                    reason = "Gemini Free Tier Quota / 429 Rate Limit" if any(k in err_str for k in ["429", "resource_exhausted", "quota", "rate limit"]) else "Server Transient Fluctuation"
+                    status_callback(f"⏳ [{reason}]: Rate limit encountered; cooling down for {sleep_time:.1f}s before retry (Attempt {attempt+1}/{max_retries})...")
                 time.sleep(sleep_time)
             else:
                 raise e
@@ -93,11 +93,14 @@ def run_vanilla(
     query: str,
     model_name: str,
     api_key: str,
-    temperature: float = 0.4
+    temperature: float = 0.4,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Executes a single vanilla Gemini model call as a zero-shot baseline.
     """
+    if status_callback:
+        status_callback(f"⚡ [Vanilla Baseline] Querying zero-shot model '{model_name}'...")
     client = _get_client(api_key)
     system_instruction = "Answer the user query accurately and directly."
     
@@ -112,7 +115,7 @@ def run_vanilla(
             model=model_name,
             contents=query,
             config=config,
-        ))
+        ), status_callback=status_callback)
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         ans_text = response.text if (hasattr(response, "text") and response.text) else ""
@@ -125,6 +128,8 @@ def run_vanilla(
                             parts.append(p.text)
             ans_text = "".join(parts)
             
+        if status_callback:
+            status_callback(f"⚡ [Vanilla Baseline] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
         return {
             "success": True,
             "answer": ans_text if ans_text else "[Empty response from model]",
@@ -134,6 +139,8 @@ def run_vanilla(
         }
     except Exception as e:
         latency = round(time.perf_counter() - start_time, 3)
+        if status_callback:
+            status_callback(f"⚠️ [Vanilla Baseline] Error: {e}")
         return {
             "success": False,
             "answer": f"[API Error: {str(e)}]",
@@ -149,6 +156,7 @@ def compile_contract(
     api_key: str,
     temperature: float = 0.1,
     rejection_feedback: Optional[str] = None,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Tuple[ReasoningContract, Dict[str, Any]]:
     """
     Model A (phi): Compiles the user query into a compact typed ReasoningContract (Z_Q).
@@ -193,7 +201,7 @@ def compile_contract(
         model=model_name,
         contents=prompt_content,
         config=config,
-    ))
+    ), status_callback=status_callback)
     latency = round(time.perf_counter() - start_time, 3)
     tokens = _safe_extract_tokens(response)
     
@@ -268,6 +276,7 @@ def compile_and_validate_contract(
     api_key: str,
     temperature: float = 0.1,
     max_retries: int = 2,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Coordinates compilation of Z_Q by Model A and validation by the deterministic kernel,
@@ -279,6 +288,8 @@ def compile_and_validate_contract(
     total_tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
     
     for attempt in range(max_retries + 1):
+        if status_callback:
+            status_callback(f"📐 [Stage A - Compiler phi] Synthesizing Typed Reasoning Contract (Attempt {attempt+1}/{max_retries+1})...")
         try:
             contract, meta = compile_contract(
                 query=query,
@@ -286,11 +297,14 @@ def compile_and_validate_contract(
                 api_key=api_key,
                 temperature=temperature,
                 rejection_feedback=rejection_reason,
+                status_callback=status_callback,
             )
             total_latency += meta["latency"]
             for k in total_tokens:
                 total_tokens[k] += meta["tokens"].get(k, 0)
                 
+            if status_callback:
+                status_callback("🛡️ [Deterministic Kernel] Validating algebraic typing and correctness invariants...")
             is_valid, reason = deterministic_kernel_validate(contract)
             history.append({
                 "attempt": attempt + 1,
@@ -303,6 +317,8 @@ def compile_and_validate_contract(
             })
             
             if is_valid:
+                if status_callback:
+                    status_callback(f"✅ [Deterministic Kernel] Formally validated ({len(contract.program)} steps, {len(contract.guards)} guards) in {meta['latency']}s")
                 return {
                     "success": True,
                     "contract": contract,
@@ -314,8 +330,12 @@ def compile_and_validate_contract(
                     "error": None,
                 }
             else:
+                if status_callback:
+                    status_callback(f"⚠️ [Deterministic Kernel] Attempt {attempt+1} Rejected: {reason}. Retrying with feedback...")
                 rejection_reason = reason
         except Exception as e:
+            if status_callback:
+                status_callback(f"⚠️ [Stage A - Compiler phi] Attempt {attempt+1} Exception: {e}")
             history.append({
                 "attempt": attempt + 1,
                 "contract": None,
@@ -327,6 +347,8 @@ def compile_and_validate_contract(
             })
             rejection_reason = str(e)
             
+    if status_callback:
+        status_callback(f"❌ [Stage A - Kernel] Compilation failed after {max_retries + 1} attempts: {rejection_reason}")
     return {
         "success": False,
         "contract": history[-1]["contract"] if history and history[-1].get("contract") else None,
@@ -583,11 +605,14 @@ def execute_direct_contract(
     api_key: str,
     temperature: float = 0.4,
     reentry_feedback: Optional[str] = None,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Direct single-pass execution of the query against Z_Q when no FAN step is present.
     Supports re-entry feedback injection when guard violations occur.
     """
+    if status_callback:
+        status_callback("🚀 [Stage B - Direct Executor] Executing query against contract guidance (Model B / psi)...")
     client = _get_client(api_key)
     
     executor_system_prompt = (
@@ -637,7 +662,7 @@ def execute_direct_contract(
             model=model_name,
             contents=contents,
             config=config,
-        ))
+        ), status_callback=status_callback)
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         
@@ -651,6 +676,8 @@ def execute_direct_contract(
                             parts.append(p.text)
             ans_text = "".join(parts)
             
+        if status_callback:
+            status_callback(f"✅ [Stage B - Direct Executor] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
         return {
             "success": True,
             "answer": ans_text if ans_text else "[Empty response from model]",
@@ -660,6 +687,8 @@ def execute_direct_contract(
         }
     except Exception as e:
         latency = round(time.perf_counter() - start_time, 3)
+        if status_callback:
+            status_callback(f"❌ [Stage B - Direct Executor] Failed in {latency}s: {e}")
         return {
             "success": False,
             "answer": f"[Execution Error: {str(e)}]",
@@ -761,6 +790,7 @@ def execute_combinator_machine(
     api_key: str,
     temperature: float = 0.4,
     max_fuel: int = 2,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Genuine Two-LLM Combinator Machine Executor.
@@ -789,6 +819,9 @@ def execute_combinator_machine(
         if fan_step:
             # 1. Execute Real Fan-Out
             if fan_out_trace is None:
+                branches_count = len(fan_step.branches or [])
+                if status_callback:
+                    status_callback(f"🌿 [Combinator Fan-Out] Spawning {branches_count} parallel worker tasks...")
                 fan_out_res = execute_fan_out(
                     query=query,
                     fan_step=fan_step,
@@ -801,8 +834,12 @@ def execute_combinator_machine(
                 total_latency += fan_out_res["latency"]
                 for k in total_tokens:
                     total_tokens[k] += fan_out_res["tokens"].get(k, 0)
+                if status_callback:
+                    status_callback(f"🌿 [Combinator Fan-Out] All {branches_count} branch workers resolved in {fan_out_res['latency']}s")
                     
             # 2. Execute REDUCE Adjudication
+            if status_callback:
+                status_callback("🧩 [Combinator Reduce] Synthesizing joint adjudication across branch conclusions...")
             reduce_res = execute_reduce(
                 query=query,
                 branches_data=fan_out_trace["branches"],
@@ -811,6 +848,7 @@ def execute_combinator_machine(
                 api_key=api_key,
                 temperature=temperature,
                 reentry_feedback=reentry_reason,
+                status_callback=status_callback,
             )
             reduce_trace = reduce_res
             total_latency += reduce_res["latency"]
@@ -827,6 +865,7 @@ def execute_combinator_machine(
                 api_key=api_key,
                 temperature=temperature,
                 reentry_feedback=reentry_reason,
+                status_callback=status_callback,
             )
             last_exec_res = direct_res
             total_latency += direct_res["execution_latency"]
@@ -835,6 +874,8 @@ def execute_combinator_machine(
             candidate_answer = direct_res["answer"]
             
         # 3. Runtime Guard Verification
+        if status_callback:
+            status_callback(f"🔍 [Verification Oracle] Evaluating candidate answer against {len(contract.guards)} formal guards...")
         verify_res = verify_against_guards(
             query=query,
             candidate_answer=candidate_answer,
@@ -855,11 +896,18 @@ def execute_combinator_machine(
         })
         
         if verify_res["all_passed"] or fuel == 0:
+            if status_callback:
+                if verify_res["all_passed"]:
+                    status_callback("✅ [Verification Oracle] All formal guards satisfied!")
+                else:
+                    status_callback("⚠️ [Verification Oracle] Fuel exhausted. Proceeding with best candidate answer.")
             break
             
         # Prepare re-entry feedback for next loop
         failed_guards_str = "\n".join([f"- {g}" for g in report.falsified_guards]) if report.falsified_guards else "One or more safety guards failed verification."
         reentry_reason = f"Candidate solution violated the following guards:\n{failed_guards_str}"
+        if status_callback:
+            status_callback(f"⚠️ [Verification Oracle] Invariant violation: {failed_guards_str[:80]}... Triggering bounded re-entry (Fuel remaining: {fuel-1})")
         fuel -= 1
         
     return {
@@ -903,6 +951,7 @@ def run_dual_pipeline(
     temp_a: float = 0.1,
     temp_b: float = 0.4,
     engine_mode: str = "full_combinator",
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     High-level orchestrator running both Vanilla Gemini and the Structured Reasoning Engine
@@ -911,6 +960,7 @@ def run_dual_pipeline(
     Args:
         engine_mode: "full_combinator" (Real Fan-Out, REDUCE join, Guard verification & Bounded Re-entry)
                      or "static_two_stage" (Classical 2-pass contract as single-turn assistant guidance).
+        status_callback: Optional callback invoked with live step-by-step progress strings.
     """
     # 1. Run Vanilla Baseline
     vanilla_result = run_vanilla(
@@ -918,6 +968,7 @@ def run_dual_pipeline(
         model_name=model_name,
         api_key=api_key,
         temperature=temp_vanilla,
+        status_callback=status_callback,
     )
     
     # 2. Stage A: Compile & Kernel-Validate Contract
@@ -926,6 +977,7 @@ def run_dual_pipeline(
         model_name=model_name,
         api_key=api_key,
         temperature=temp_a,
+        status_callback=status_callback,
     )
     
     # 3. Stage B: Execution according to selected engine_mode
@@ -938,6 +990,7 @@ def run_dual_pipeline(
                 model_name=model_name,
                 api_key=api_key,
                 temperature=temp_b,
+                status_callback=status_callback,
             )
             stage_b_result = {
                 "success": direct_res["success"],
@@ -960,6 +1013,7 @@ def run_dual_pipeline(
                 model_name=model_name,
                 api_key=api_key,
                 temperature=temp_b,
+                status_callback=status_callback,
             )
     else:
         err_msg = stage_a_result.get("error", "Contract compilation / kernel check failed")

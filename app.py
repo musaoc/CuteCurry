@@ -321,7 +321,11 @@ with tab_play:
         elif not user_query.strip():
             st.warning("Please enter a query before running the experiment.", icon="⚠️")
         else:
-            with st.spinner("Executing Dual Experiment (Vanilla Baseline & Two-Stage Engine)..."):
+            mode_lbl = "Full Combinator" if engine_mode == "full_combinator" else "Static Two-Stage"
+            with st.status(f"🚀 Executing Dual Experiment ({mode_lbl})...", expanded=True) as status_box:
+                def live_playground_cb(msg: str):
+                    status_box.write(msg)
+                
                 dual_result = run_dual_pipeline(
                     query=user_query,
                     model_name=model_name,
@@ -330,7 +334,9 @@ with tab_play:
                     temp_a=temp_a,
                     temp_b=temp_b,
                     engine_mode=engine_mode,
+                    status_callback=live_playground_cb,
                 )
+                status_box.update(label=f"✅ Dual Experiment Complete ({mode_lbl})", state="complete", expanded=False)
                 
             # Side-by-Side Display
             col_vanilla, col_twostage = st.columns(2)
@@ -465,8 +471,6 @@ with tab_standard:
     # Initialize session state for cumulative results and offsets
     if "benchmark_offsets" not in st.session_state:
         st.session_state["benchmark_offsets"] = {}
-        
-    cum_df = load_cumulative_results()
     
     # Difficulty Leaderboard Overview (Expandable Matrix)
     with st.expander("📊 Benchmark Difficulty Matrix & Frontier Sizing (All 23 Datasets)", expanded=False):
@@ -575,7 +579,8 @@ with tab_standard:
             st.error(f"Failed to fetch benchmark data: {e}")
             problem_pool = []
             
-    current_offset = st.session_state["benchmark_offsets"].get(chosen_bench_key, 0)
+    bench_offset_key = f"{chosen_bench_key}_{engine_mode}"
+    current_offset = st.session_state["benchmark_offsets"].get(bench_offset_key, 0)
     total_available = len(problem_pool)
     remaining = max(0, total_available - current_offset)
     
@@ -669,12 +674,13 @@ with tab_standard:
         )
     with col_act3:
         if st.button("🔄 Reset Current Benchmark Index", use_container_width=True):
-            st.session_state["benchmark_offsets"][chosen_bench_key] = 0
+            st.session_state["benchmark_offsets"][bench_offset_key] = 0
             st.rerun()
     with col_act4:
-        if st.button("🗑️ Clear Cumulative Data", use_container_width=True):
-            clear_cumulative_results()
-            st.session_state["benchmark_offsets"] = {}
+        mode_label_short = "Combinator" if engine_mode == "full_combinator" else "Simple Two-Stage"
+        if st.button(f"🗑️ Clear {mode_label_short} Data", use_container_width=True):
+            clear_cumulative_results(engine_mode=engine_mode)
+            st.session_state["benchmark_offsets"][bench_offset_key] = 0
             st.rerun()
 
     # 4. Execution Engine
@@ -687,6 +693,7 @@ with tab_standard:
             
             progress_bar = st.progress(0, text="Initializing batch evaluation...")
             status_text = st.empty()
+            mode_lbl = "Combinator" if engine_mode == "full_combinator" else "Simple Two-Stage"
             
             new_rows = []
             for b_idx, prob in enumerate(batch_slice):
@@ -695,38 +702,64 @@ with tab_standard:
                     (b_idx) / count_to_run,
                     text=f"Evaluating #{current_prob_num}/{total_available}: {prob['title']}...",
                 )
-                status_text.caption(f"⚡ Processing Problem #{current_prob_num} through Vanilla & Two-Stage Engine...")
                 
-                dual_res = run_dual_pipeline(
-                    query=prob["query"],
-                    model_name=model_name,
-                    api_key=api_key,
-                    temp_vanilla=temp_vanilla,
-                    temp_a=temp_a,
-                    temp_b=temp_b,
-                    engine_mode=engine_mode,
-                )
-                
-                v_ans = dual_res["vanilla"].get("answer", "")
-                ts_ans = dual_res["two_stage"].get("answer", "")
-                v_err = dual_res["vanilla"].get("error")
-                stage_a = dual_res.get("stage_a", {})
-                stage_b = dual_res.get("stage_b", dual_res.get("two_stage", {}))
-                ts_err = stage_a.get("error") or stage_b.get("error")
-                
-                gt = prob["ground_truth"]
-                v_choices = prob.get("valid_choices")
-                options = prob.get("options")
-                
-                v_corr, v_choice = evaluate_prediction(v_ans, gt, v_choices, options)
-                ts_corr, ts_choice = evaluate_prediction(ts_ans, gt, v_choices, options)
-                
-                contract = stage_a.get("contract")
-                steps_count = len(contract.program) if (contract and hasattr(contract, "program")) else (len(contract.steps) if (contract and hasattr(contract, "steps")) else 0)
-                contract_json = contract.model_dump_json(indent=2) if (contract and hasattr(contract, "model_dump_json")) else ""
-                
-                v_status = "PASS" if v_corr else ("ERROR" if (v_err or not v_ans) else "FAIL")
-                ts_status = "PASS" if ts_corr else ("ERROR" if (ts_err or not ts_ans) else "FAIL")
+                with st.status(
+                    f"⚡ Problem #{current_prob_num}/{total_available}: {prob['title']} [{mode_lbl}]",
+                    expanded=True,
+                ) as prob_status:
+                    def live_batch_cb(msg: str):
+                        prob_status.write(msg)
+                    
+                    dual_res = run_dual_pipeline(
+                        query=prob["query"],
+                        model_name=model_name,
+                        api_key=api_key,
+                        temp_vanilla=temp_vanilla,
+                        temp_a=temp_a,
+                        temp_b=temp_b,
+                        engine_mode=engine_mode,
+                        status_callback=live_batch_cb,
+                    )
+                    
+                    v_ans = dual_res["vanilla"].get("answer", "")
+                    ts_ans = dual_res["two_stage"].get("answer", "")
+                    v_err = dual_res["vanilla"].get("error")
+                    stage_a = dual_res.get("stage_a", {})
+                    stage_b = dual_res.get("stage_b", dual_res.get("two_stage", {}))
+                    ts_err = stage_a.get("error") or stage_b.get("error")
+                    
+                    gt = prob["ground_truth"]
+                    v_choices = prob.get("valid_choices")
+                    options = prob.get("options")
+                    
+                    v_corr, v_choice = evaluate_prediction(v_ans, gt, v_choices, options)
+                    ts_corr, ts_choice = evaluate_prediction(ts_ans, gt, v_choices, options)
+                    
+                    contract = stage_a.get("contract")
+                    steps_count = len(contract.program) if (contract and hasattr(contract, "program")) else (len(contract.steps) if (contract and hasattr(contract, "steps")) else 0)
+                    contract_json = contract.model_dump_json(indent=2) if (contract and hasattr(contract, "model_dump_json")) else ""
+                    
+                    v_status = "PASS" if v_corr else ("ERROR" if (v_err or not v_ans) else "FAIL")
+                    ts_status = "PASS" if ts_corr else ("ERROR" if (ts_err or not ts_ans) else "FAIL")
+                    
+                    if ts_status == "PASS":
+                        prob_status.update(
+                            label=f"✅ #{current_prob_num}: {prob['title']} — PASS (Vanilla: {v_status}, Two-Stage: {ts_status})",
+                            state="complete",
+                            expanded=False,
+                        )
+                    elif ts_status == "FAIL":
+                        prob_status.update(
+                            label=f"❌ #{current_prob_num}: {prob['title']} — Two-Stage Failed (Vanilla: {v_status})",
+                            state="error",
+                            expanded=True,
+                        )
+                    else:
+                        prob_status.update(
+                            label=f"⚠️ #{current_prob_num}: {prob['title']} — Error: {ts_err}",
+                            state="error",
+                            expanded=True,
+                        )
                 
                 full_ts_payload = {
                     "stage_a": {
@@ -753,6 +786,7 @@ with tab_standard:
                 
                 new_rows.append({
                     "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "engine_mode": engine_mode,
                     "benchmark": chosen_bench_key,
                     "problem_id": prob["id"],
                     "question": prob["query"],
@@ -784,19 +818,41 @@ with tab_standard:
             progress_bar.progress(1.0, text="Batch execution completed!")
             status_text.empty()
             
-            # Update cumulative results
+            # Update cumulative results for current engine mode
             new_df = pd.DataFrame(new_rows)
-            cum_df = pd.concat([cum_df, new_df], ignore_index=True)
-            save_cumulative_results(cum_df)
+            current_mode_df = load_cumulative_results(engine_mode=engine_mode)
+            updated_df = pd.concat([current_mode_df, new_df], ignore_index=True)
+            save_cumulative_results(updated_df, engine_mode=engine_mode)
             
-            # Update benchmark offset
-            st.session_state["benchmark_offsets"][chosen_bench_key] = current_offset + count_to_run
-            st.success(f"Successfully evaluated {len(new_rows)} problem(s) with full answer logging!", icon="✅")
+            # Update benchmark offset for this benchmark and mode
+            st.session_state["benchmark_offsets"][bench_offset_key] = current_offset + count_to_run
+            st.success(f"Successfully evaluated {len(new_rows)} problem(s) in {mode_lbl} mode with full answer logging!", icon="✅")
             st.rerun()
 
     # 5. Cumulative Analytics & Metrics Scorecard (Pandas Powered)
     st.markdown("---")
-    st.markdown("#### **3. Cumulative Evaluation Scorecard (All Evaluated Batches)**")
+    st.markdown("#### **3. Cumulative Evaluation Scorecard & Data Viewer**")
+    
+    col_view_sel, col_view_info = st.columns([3, 4])
+    with col_view_sel:
+        view_mode_choice = st.selectbox(
+            "Select Evaluation Results Dataset to View:",
+            options=[
+                "Complex Combinator (full_combinator)",
+                "Simple Two-Stage (static_two_stage)",
+            ],
+            index=0 if engine_mode == "full_combinator" else 1,
+            help="Switch between Complex Combinator and Simple Two-Stage cumulative records.",
+        )
+        active_view_mode = "full_combinator" if "full_combinator" in view_mode_choice else "static_two_stage"
+        
+    cum_df = load_cumulative_results(engine_mode=active_view_mode)
+    
+    with col_view_info:
+        active_csv_name = "eval_results_combinator.csv" if active_view_mode == "full_combinator" else "eval_results_static.csv"
+        st.caption(
+            f"📁 Showing dataset from `data/benchmarks/{active_csv_name}` ({len(cum_df)} records stored)."
+        )
     
     if not cum_df.empty:
         total_evals = len(cum_df)
@@ -860,10 +916,12 @@ with tab_standard:
         
         # CSV Download Option (All detailed columns including Model A JSON contract)
         csv_data = cum_df.to_csv(index=False).encode("utf-8")
+        mode_file_suffix = "combinator" if active_view_mode == "full_combinator" else "static"
+        mode_btn_label = "Combinator" if active_view_mode == "full_combinator" else "Simple Two-Stage"
         st.download_button(
-            label="📥 Download Full Evaluation CSV (Complete Responses & Contracts)",
+            label=f"📥 Download {mode_btn_label} CSV (Full Answers & Contracts)",
             data=csv_data,
-            file_name="gemini_two_stage_vs_vanilla_full_eval.csv",
+            file_name=f"gemini_eval_{mode_file_suffix}.csv",
             mime="text/csv",
             help="Exports all columns including complete prompt, ground truth, Vanilla text, Model A contract JSON, and Model B text.",
         )
@@ -950,7 +1008,8 @@ with tab_standard:
                     with st.expander("📦 Complete Two-Stage Execution JSON (All LLM Outputs & Traces)", expanded=False):
                         st.code(str(full_json), language="json")
     else:
-        st.info("No benchmark questions evaluated yet. Select a benchmark and click 'Run Next Batch' above.")
+        active_mode_name = "Complex Combinator" if active_view_mode == "full_combinator" else "Simple Two-Stage"
+        st.info(f"No evaluated records found yet for **{active_mode_name}**. Select this mode in the sidebar and click 'Run Next Batch' above!")
 
 # =============================================================================
 # TAB 3: DECEPTIVE BENCHMARK SUITE (CUSTOM)
@@ -983,15 +1042,24 @@ with tab_bench:
                     text=f"Evaluating Problem {idx+1}/{len(BENCHMARK_PROBLEMS)}: {problem['title']}...",
                 )
                 
-                dual_res = run_dual_pipeline(
-                    query=problem["query"],
-                    model_name=model_name,
-                    api_key=api_key,
-                    temp_vanilla=temp_vanilla,
-                    temp_a=temp_a,
-                    temp_b=temp_b,
-                    engine_mode=engine_mode,
-                )
+                with st.status(
+                    f"⚡ Problem #{idx+1}/{len(BENCHMARK_PROBLEMS)}: {problem['title']} [{engine_mode}]",
+                    expanded=True,
+                ) as p_status:
+                    def live_tab3_cb(msg: str):
+                        p_status.write(msg)
+                        
+                    dual_res = run_dual_pipeline(
+                        query=problem["query"],
+                        model_name=model_name,
+                        api_key=api_key,
+                        temp_vanilla=temp_vanilla,
+                        temp_a=temp_a,
+                        temp_b=temp_b,
+                        engine_mode=engine_mode,
+                        status_callback=live_tab3_cb,
+                    )
+                    p_status.update(label=f"✅ #{idx+1}: {problem['title']} completed", state="complete", expanded=False)
                 
                 bench_results.append({
                     "problem": problem,
@@ -1011,13 +1079,13 @@ with tab_bench:
             prob = item["problem"]
             res = item["result"]
             summary_rows.append({
-                "Problem": prob["title"],
-                "Category": prob["category"],
-                "Vanilla Latency": f"{res['vanilla']['latency']}s",
-                "Two-Stage Latency": f"{res['two_stage']['total_latency']}s",
-                "Kernel Status": f"Pass ({res['stage_a']['attempts']} att.)",
-                "Vanilla Tokens": res["vanilla"]["tokens"]["total_tokens"],
-                "Two-Stage Tokens": res["two_stage"]["tokens"]["total_tokens"],
+                "Problem": prob.get("title", ""),
+                "Category": prob.get("category", ""),
+                "Vanilla Latency": f"{res.get('vanilla', {}).get('latency', 0.0)}s",
+                "Two-Stage Latency": f"{res.get('two_stage', {}).get('total_latency', 0.0)}s",
+                "Kernel Status": f"Pass ({res.get('stage_a', {}).get('attempts', 1)} att.)",
+                "Vanilla Tokens": res.get("vanilla", {}).get("tokens", {}).get("total_tokens", 0),
+                "Two-Stage Tokens": res.get("two_stage", {}).get("tokens", {}).get("total_tokens", 0),
             })
         st.dataframe(pd.DataFrame(summary_rows), use_container_width=True)
         
@@ -1027,9 +1095,9 @@ with tab_bench:
         for idx, item in enumerate(st.session_state["benchmark_results"]):
             prob = item["problem"]
             res = item["result"]
-            v_ans = res["vanilla"]["answer"]
-            ts_ans = res["two_stage"]["answer"]
-            contract: ReasoningContract = res["stage_a"]["contract"]
+            v_ans = res.get("vanilla", {}).get("answer", "")
+            ts_ans = res.get("two_stage", {}).get("answer", "")
+            contract = res.get("stage_a", {}).get("contract")
             
             with st.expander(f"📌 Case {idx+1}: {prob['title']} ({prob['category']})", expanded=(idx == 0)):
                 st.markdown(f"**Query:**\n{prob['query']}")

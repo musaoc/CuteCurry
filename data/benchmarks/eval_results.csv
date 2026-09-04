@@ -15782,3 +15782,523 @@ $$w = 6 - 5i$$","{
   ],
   ""render"": ""exact complex number expression for w""
 }",PASS,1,0,2.946,4.241,942.0,2017.0,,
+2026-09-04 22:14:46,bbeh_multistep_arithmetic,bbeh_multistep_arithmetic_0,"Consider the following new operations:
+
+$a & b$ equals $(a - b)$ if $a * b > 0$; otherwise,  it equals $-a - -b$.
+$a >< b$ equals $(a - b)$ if $a * b > 0$; otherwise,  it equals $a & b$.
+$a ~ b$ equals $a + b$ if $gcd(a, b) == 1$ and $gcd(a, b)$ otherwise, where gcd stands for greatest common divisor.
+$a : b$ equals $(a & a) - b$ if $b < 2$ and $(b & b) - a$ otherwise.
+$a @ b$ equals $(2 >< b) * a$ if $a > b$ and $b$ otherwise.
+$a ! b$ equals $(a - b)$ if $a : b > 0$; otherwise,  it equals $a + b$.
+
+Let A = ((((-2 - -1) - (-6 ! -3)) ~ ((9 - 8) @ (-6 * -1))) : (((-3 : 7) * (5 ~ 8)) : ((6 * -3) & (-3 - 5))))
+Let B = (((((((((((((((((((((-2 - 6) * -2) * ten) ~ -5) ! 3) ~ -9) @ -3) : two) & five) >< six) @ 6) @ -8) ! 2) : 8) ! five) : 4) @ -9) ~ 7) @ -8) : 5) ~ six)
+Let C = ((((4 : ten) - (6 & -3)) : ((-9 ~ ten) >< (eight * 5))) ! (((-7 - three) @ (-3 & -8)) @ ((seven : -7) ! (-1 & 5)))).
+Compute A + B - C. Your final answer must be in number form.
+
+Solve the mathematical calculation step by step, and provide the final numerical answer directly.",-52,FAIL,2,"To compute $A + B - C$, let's first define the helper operations and evaluate them systematically.
+
+### 1. Operations Definitions
+* $a \& b$: $(a - b)$ if $a * b > 0$, else $-a - (-b) = -a + b$.
+* $a >< b$: $(a - b)$ if $a * b > 0$, else $a \& b$.
+* $a \sim b$: $a + b$ if $\gcd(a, b) == 1$, else $\gcd(a, b)$.
+* $a : b$: $(a \& a) - b$ if $b < 2$, else $(b \& b) - a$.
+  * Note: $a \& a$: Since $a * a = a^2 > 0$ for $a \neq 0$, $a \& a = a - a = 0$ (for $a \neq 0$). If $a = 0$, $0 \& 0 = -0 - (-0) = 0$. So $a \& a = 0$ for all integers.
+  * Thus, $a : b = -b$ if $b < 2$, and $-a$ if $b \ge 2$.
+* $a @ b$: $(2 >< b) * a$ if $a > b$, else $b$.
+* $a ! b$: $(a - b)$ if $a : b > 0$, else $a + b$.
+
+### 2. Evaluating A
+$A = ((((-2 - -1) - (-6 ! -3)) \sim ((9 - 8) @ (-6 * -1))) : (((-3 : 7) * (5 \sim 8)) : ((6 * -3) \& (-3 - 5))))$
+
+* Part 1: $-2 - (-1) = -1$
+* Part 2: $-6 ! -3$:
+  * First find $-6 : -3$: since $-3 < 2$, it equals $-(-3) = 3$.
+  * Since $3 > 0$, $-6 ! -3 = -6 - (-3) = -3$.
+* So Part 1 - Part 2 = $-1 - (-3) = 2$.
+* Part 3: $(9 - 8) @ (-6 * -1) = 1 @ 6$:
+  * $1 \ngtr 6$, so this evaluates to $6$.
+* Part 4: $2 \sim 6$: $\gcd(2, 6) = 2 \neq 1$, so it equals $2$.
+* Part 5 (inner left of colon): $-3 : 7$: $7 \ge 2$, so $-(-3) = 3$.
+* Part 6: $5 \sim 8$: $\gcd(5, 8) = 1$, so $5 + 8 = 13$.
+* Part 7: $3 * 13 = 39$.
+* Part 8 (inner right of colon): $(6 * -3) \& (-3 - 5) = -18 \& -8$:
+  * $(-18) * (-8) = 144 > 0$, so $-18 - (-8) = -10$.
+* Part 9 (middle colon): $39 : -10$: $-10 < 2$, so $-(-10) = 10$.
+* Part 10 (main colon for A): $2 : 10$: $10 \ge 2$, so $-2$.
+* Thus, **$A = -2$**.
+
+### 3. Evaluating B
+$B = (((((((((((((((((((((-2 - 6) * -2) * ten) \sim -5) ! 3) \sim -9) @ -3) : two) \& five) >< six) @ 6) @ -8) ! 2) : 8) ! five) : 4) @ -9) \sim 7) @ -8) : 5) \sim six)$
+Let's trace step by step using number values (ten = 10, two = 2, five = 5, six = 6):
+1. $-2 - 6 = -8$
+2. $-8 * -2 = 16$
+3. $16 * 10 = 160$
+4. $160 \sim -5$: $\gcd(160, -5) = 5$
+5. $5 ! 3$: $5 : 3 \implies 3 \ge 2 \implies -5$. Not $> 0$, so $5 + 3 = 8$.
+6. $8 \sim -9$: $\gcd(8, -9) = 1$, so $8 + (-9) = -1$.
+7. $-1 @ -3$: $-1 \ngtr -3$, so $-3$.
+8. $-3 : 2$: $2 \ge 2 \implies -(-3) = 3$.
+9. $3 \& 5$: $3 * 5 > 0 \implies 3 - 5 = -2$.
+10. $-2 >< 6$: $(-2)*6 < 0$, so it evaluates to $-2 \& 6$. $-2 * 6 < 0$, so $-(-2) - 6 = 2 - 6 = -4$.
+11. $-4 @ 6$: $-4 \ngtr 6 \implies 6$.
+12. $6 @ -8$: $6 > -8$, so $(2 >< -8) * 6$.
+    * $2 >< -8$: $2 * (-8) < 0 \implies 2 \& -8$: $2 * (-8) < 0 \implies -2 - (-8) = 6$.
+    * Then $6 * 6 = 36$.
+13. $36 ! 2$: $36 : 2 \implies 2 \ge 2 \implies -36$. Not $> 0$, so $36 + 2 = 38$.
+14. $38 : 8$: $8 \ge 2 \implies -38$.
+15. $-38 ! 5$: $-38 : 5 \implies 5 \ge 2 \implies 38$. $38 > 0$, so $-38 - 5 = -43$.
+16. $-43 : 4$: $4 \ge 2 \implies 43$.
+17. $43 @ -9$: $43 > -9$, so $(2 >< -9) * 43$.
+    * $2 >< -9 \implies 2 \& -9 \implies -2 - (-9) = 7$.
+    * $7 * 43 = 301$.
+18. $301 \sim 7$: $\gcd(301, 7) = 7$.
+19. $7 @ -8$: $7 > -8$, so $(2 >< -8) * 7$.
+    * $2 >< -8 = 6$ (from step 12).
+    * $6 * 7 = 42$.
+20. $42 : 5$: $5 \ge 2 \implies -42$.
+21. $-42 \sim 6$: $\gcd(-42, 6) = 6$.
+* Thus, **$B = 6$**.
+
+### 4. Evaluating C
+$C = ((((4 : ten) - (6 \& -3)) : ((-9 \sim ten) >< (eight * 5))) ! (((-7 - three) @ (-3 \& -8)) @ ((seven : -7) ! (-1 \& 5))))$
+Let ten = 10, eight = 8, three = 3, seven = 7:
+* Left side of colon:
+  * $4 : 10 = -4$
+  * $6 \& -3$: $6 * -3 < 0 \implies -6 - (-3) = -3$
+  * $-4 - (-3) = -1$
+* Right side of colon:
+  * $-9 \sim 10$: $\gcd(-9, 10) = 1 \implies -9 + 10 = 1$
+  * $8 * 5 = 40$
+  * $1 >< 40$: $1 * 40 > 0 \implies 1 - 40 = -39$
+* Combining: $-1 : -39$: $-39 < 2 \implies -(-39) = 39$.
+* Left side of final `!`:
+  * $-7 - 3 = -10$
+  * $-3 \& -8$: $(-3)*(-8) > 0 \implies -3 - (-8) = 5$
+  * $-10 @ 5$: $-10 \ngtr 5 \implies 5$
+* Right side of final `!`:
+  * $7 : -7$: $-7 < 2 \implies -(-7) = 7$
+  * $-1 \& 5$: $-1 * 5 < 0 \implies -(-1) - 5 = 1 - 5 = -4$
+  * $7 ! -4$: $7 : -4 \implies -4 < 2 \implies -(-4) = 4 > 0$, so $7 - (-4) = 11$.
+  * $5 @ 11$: $5 \ngtr 11 \implies 11$.
+* Final `!`: $39 ! 11$:
+  * $39 : 11 \implies 11 \ge 2 \implies -39$. Not $> 0$, so $39 + 11 = 50$.
+* Thus, **$C = 50$**.
+
+### 5. Final Calculation
+$A + B - C = -2 + 6 - 50 = -46$.
+
+-46",FAIL,-1707,-1707,"{
+  ""query"": ""Consider the following new operations:\n\n$a & b$ equals $(a - b)$ if $a * b > 0$; otherwise,  it equals $-a - -b$.\n$a >< b$ equals $(a - b)$ if $a * b > 0$; otherwise,  it equals $a & b$.\n$a ~ b$ equals $a + b$ if $gcd(a, b) == 1$ and $gcd(a, b)$ otherwise, where gcd stands for greatest common divisor.\n$a : b$ equals $(a & a) - b$ if $b < 2$ and $(b & b) - a$ otherwise.\n$a @ b$ equals $(2 >< b) * a$ if $a > b$ and $b$ otherwise.\n$a ! b$ equals $(a - b)$ if $a : b > 0$; otherwise,  it equals $a + b$.\n\nLet A = ((((-2 - -1) - (-6 ! -3)) ~ ((9 - 8) @ (-6 * -1))) : (((-3 : 7) * (5 ~ 8)) : ((6 * -3) & (-3 - 5))))\nLet B = (((((((((((((((((((((-2 - 6) * -2) * ten) ~ -5) ! 3) ~ -9) @ -3) : two) & five) >< six) @ 6) @ -8) ! 2) : 8) ! five) : 4) @ -9) ~ 7) @ -8) : 5) ~ six)\nLet C = ((((4 : ten) - (6 & -3)) : ((-9 ~ ten) >< (eight * 5))) ! (((-7 - three) @ (-3 & -8)) @ ((seven : -7) ! (-1 & 5)))).\nCompute A + B - C. Your final answer must be in number form.\n\nSolve the mathematical calculation step by step, and provide the final numerical answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 72.836,
+    ""tokens"": {
+      ""prompt_tokens"": 460,
+      ""completion_tokens"": 2274,
+      ""total_tokens"": 2734
+    },
+    ""raw_output"": ""To compute $A + B - C$, let's first define the helper operations and evaluate them systematically.\n\n### 1. Operations Definitions\n* $a \\& b$: $(a - b)$ if $a * b > 0$, else $-a - (-b) = -a + b$.\n* $a >< b$: $(a - b)$ if $a * b > 0$, else $a \\& b$.\n* $a \\sim b$: $a + b$ if $\\gcd(a, b) == 1$, else $\\gcd(a, b)$.\n* $a : b$: $(a \\& a) - b$ if $b < 2$, else $(b \\& b) - a$.\n  * Note: $a \\& a$: Since $a * a = a^2 > 0$ for $a \\neq 0$, $a \\& a = a - a = 0$ (for $a \\neq 0$). If $a = 0$, $0 \\& 0 = -0 - (-0) = 0$. So $a \\& a = 0$ for all integers.\n  * Thus, $a : b = -b$ if $b < 2$, and $-a$ if $b \\ge 2$.\n* $a @ b$: $(2 >< b) * a$ if $a > b$, else $b$.\n* $a ! b$: $(a - b)$ if $a : b > 0$, else $a + b$.\n\n### 2. Evaluating A\n$A = ((((-2 - -1) - (-6 ! -3)) \\sim ((9 - 8) @ (-6 * -1))) : (((-3 : 7) * (5 \\sim 8)) : ((6 * -3) \\& (-3 - 5))))$\n\n* Part 1: $-2 - (-1) = -1$\n* Part 2: $-6 ! -3$:\n  * First find $-6 : -3$: since $-3 < 2$, it equals $-(-3) = 3$.\n  * Since $3 > 0$, $-6 ! -3 = -6 - (-3) = -3$.\n* So Part 1 - Part 2 = $-1 - (-3) = 2$.\n* Part 3: $(9 - 8) @ (-6 * -1) = 1 @ 6$:\n  * $1 \\ngtr 6$, so this evaluates to $6$.\n* Part 4: $2 \\sim 6$: $\\gcd(2, 6) = 2 \\neq 1$, so it equals $2$.\n* Part 5 (inner left of colon): $-3 : 7$: $7 \\ge 2$, so $-(-3) = 3$.\n* Part 6: $5 \\sim 8$: $\\gcd(5, 8) = 1$, so $5 + 8 = 13$.\n* Part 7: $3 * 13 = 39$.\n* Part 8 (inner right of colon): $(6 * -3) \\& (-3 - 5) = -18 \\& -8$:\n  * $(-18) * (-8) = 144 > 0$, so $-18 - (-8) = -10$.\n* Part 9 (middle colon): $39 : -10$: $-10 < 2$, so $-(-10) = 10$.\n* Part 10 (main colon for A): $2 : 10$: $10 \\ge 2$, so $-2$.\n* Thus, **$A = -2$**.\n\n### 3. Evaluating B\n$B = (((((((((((((((((((((-2 - 6) * -2) * ten) \\sim -5) ! 3) \\sim -9) @ -3) : two) \\& five) >< six) @ 6) @ -8) ! 2) : 8) ! five) : 4) @ -9) \\sim 7) @ -8) : 5) \\sim six)$\nLet's trace step by step using number values (ten = 10, two = 2, five = 5, six = 6):\n1. $-2 - 6 = -8$\n2. $-8 * -2 = 16$\n3. $16 * 10 = 160$\n4. $160 \\sim -5$: $\\gcd(160, -5) = 5$\n5. $5 ! 3$: $5 : 3 \\implies 3 \\ge 2 \\implies -5$. Not $> 0$, so $5 + 3 = 8$.\n6. $8 \\sim -9$: $\\gcd(8, -9) = 1$, so $8 + (-9) = -1$.\n7. $-1 @ -3$: $-1 \\ngtr -3$, so $-3$.\n8. $-3 : 2$: $2 \\ge 2 \\implies -(-3) = 3$.\n9. $3 \\& 5$: $3 * 5 > 0 \\implies 3 - 5 = -2$.\n10. $-2 >< 6$: $(-2)*6 < 0$, so it evaluates to $-2 \\& 6$. $-2 * 6 < 0$, so $-(-2) - 6 = 2 - 6 = -4$.\n11. $-4 @ 6$: $-4 \\ngtr 6 \\implies 6$.\n12. $6 @ -8$: $6 > -8$, so $(2 >< -8) * 6$.\n    * $2 >< -8$: $2 * (-8) < 0 \\implies 2 \\& -8$: $2 * (-8) < 0 \\implies -2 - (-8) = 6$.\n    * Then $6 * 6 = 36$.\n13. $36 ! 2$: $36 : 2 \\implies 2 \\ge 2 \\implies -36$. Not $> 0$, so $36 + 2 = 38$.\n14. $38 : 8$: $8 \\ge 2 \\implies -38$.\n15. $-38 ! 5$: $-38 : 5 \\implies 5 \\ge 2 \\implies 38$. $38 > 0$, so $-38 - 5 = -43$.\n16. $-43 : 4$: $4 \\ge 2 \\implies 43$.\n17. $43 @ -9$: $43 > -9$, so $(2 >< -9) * 43$.\n    * $2 >< -9 \\implies 2 \\& -9 \\implies -2 - (-9) = 7$.\n    * $7 * 43 = 301$.\n18. $301 \\sim 7$: $\\gcd(301, 7) = 7$.\n19. $7 @ -8$: $7 > -8$, so $(2 >< -8) * 7$.\n    * $2 >< -8 = 6$ (from step 12).\n    * $6 * 7 = 42$.\n20. $42 : 5$: $5 \\ge 2 \\implies -42$.\n21. $-42 \\sim 6$: $\\gcd(-42, 6) = 6$.\n* Thus, **$B = 6$**.\n\n### 4. Evaluating C\n$C = ((((4 : ten) - (6 \\& -3)) : ((-9 \\sim ten) >< (eight * 5))) ! (((-7 - three) @ (-3 \\& -8)) @ ((seven : -7) ! (-1 \\& 5))))$\nLet ten = 10, eight = 8, three = 3, seven = 7:\n* Left side of colon:\n  * $4 : 10 = -4$\n  * $6 \\& -3$: $6 * -3 < 0 \\implies -6 - (-3) = -3$\n  * $-4 - (-3) = -1$\n* Right side of colon:\n  * $-9 \\sim 10$: $\\gcd(-9, 10) = 1 \\implies -9 + 10 = 1$\n  * $8 * 5 = 40$\n  * $1 >< 40$: $1 * 40 > 0 \\implies 1 - 40 = -39$\n* Combining: $-1 : -39$: $-39 < 2 \\implies -(-39) = 39$.\n* Left side of final `!`:\n  * $-7 - 3 = -10$\n  * $-3 \\& -8$: $(-3)*(-8) > 0 \\implies -3 - (-8) = 5$\n  * $-10 @ 5$: $-10 \\ngtr 5 \\implies 5$\n* Right side of final `!`:\n  * $7 : -7$: $-7 < 2 \\implies -(-7) = 7$\n  * $-1 \\& 5$: $-1 * 5 < 0 \\implies -(-1) - 5 = 1 - 5 = -4$\n  * $7 ! -4$: $7 : -4 \\implies -4 < 2 \\implies -(-4) = 4 > 0$, so $7 - (-4) = 11$.\n  * $5 @ 11$: $5 \\ngtr 11 \\implies 11$.\n* Final `!`: $39 ! 11$:\n  * $39 : 11 \\implies 11 \\ge 2 \\implies -39$. Not $> 0$, so $39 + 11 = 50$.\n* Thus, **$C = 50$**.\n\n### 5. Final Calculation\n$A + B - C = -2 + 6 - 50 = -46$.\n\n-46"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 77.534,
+    ""tokens"": {
+      ""prompt_tokens"": 657,
+      ""completion_tokens"": 589,
+      ""total_tokens"": 1246
+    },
+    ""raw_output"": ""{\n  \""goal\"": {\n    \""answer_type\"": \""calculation\"",\n    \""success\"": \""Evaluate expressions A, B, and C using the custom operations and compute the exact numerical value of A + B - C.\""\n  },\n  \""givens\"": [\n    \""Operation & definition: a & b = (a - b) if a * b > 0 else -a - -b\"",\n    \""Operation >< definition: a >< b = (a - b) if a * b > 0 else a & b\"",\n    \""Operation ~ definition: a ~ b = a + b if gcd(a, b) == 1 else gcd(a, b)\"",\n    \""Operation : definition: a : b = (a & a) - b if b < 2 else (b & b) - a\"",\n    \""Operation @ definition: a @ b = (2 >< b) * a if a > b else b\"",\n    \""Operation ! definition: a ! b = (a - b) if a : b > 0 else a + b\"",\n    \""Word numbers represented as digits (e.g., ten = 10, two = 2, five = 5, six = 6, three = 3, eight = 8, seven = 7)\""\n  ],\n  \""unknowns\"": [\n    \""Numerical value of A\"",\n    \""Numerical value of B\"",\n    \""Numerical value of C\"",\n    \""Numerical value of A + B - C\""\n  ],\n  \""program\"": [\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Compute expression A by bottom-up substitution of custom operations & , >< , ~ , : , @ , !\""\n    },\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Compute expression B by resolving inner-to-outer nested custom operations with word numbers converted to integers.\""\n    },\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Compute expression C by resolving inner-to-outer nested custom operations.\""\n    },\n    {\n      \""op\"": \""REDUCE\"",\n      \""action\"": \""Combine evaluated integers A, B, and C via the arithmetic expression A + B - C.\""\n    }\n  ],\n  \""guards\"": [\n    \""Ensure integer parsing of word numbers (ten=10, two=2, five=5, six=6, three=3, eight=8, seven=7) is consistent across all expressions.\"",\n    \""Verify conditional branches for every custom operator application strictly adhere to the given inequality and GCD rules.\""\n  ],\n  \""render\"": \""Provide the final numerical answer directly in number form.\""\n}"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Evaluate expressions A, B, and C using the custom operations and compute the exact numerical value of A + B - C.""
+      },
+      ""givens"": [
+        ""Operation & definition: a & b = (a - b) if a * b > 0 else -a - -b"",
+        ""Operation >< definition: a >< b = (a - b) if a * b > 0 else a & b"",
+        ""Operation ~ definition: a ~ b = a + b if gcd(a, b) == 1 else gcd(a, b)"",
+        ""Operation : definition: a : b = (a & a) - b if b < 2 else (b & b) - a"",
+        ""Operation @ definition: a @ b = (2 >< b) * a if a > b else b"",
+        ""Operation ! definition: a ! b = (a - b) if a : b > 0 else a + b"",
+        ""Word numbers represented as digits (e.g., ten = 10, two = 2, five = 5, six = 6, three = 3, eight = 8, seven = 7)""
+      ],
+      ""unknowns"": [
+        ""Numerical value of A"",
+        ""Numerical value of B"",
+        ""Numerical value of C"",
+        ""Numerical value of A + B - C""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Compute expression A by bottom-up substitution of custom operations & , >< , ~ , : , @ , !"",
+          ""branches"": null
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Compute expression B by resolving inner-to-outer nested custom operations with word numbers converted to integers."",
+          ""branches"": null
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Compute expression C by resolving inner-to-outer nested custom operations."",
+          ""branches"": null
+        },
+        {
+          ""op"": ""REDUCE"",
+          ""action"": ""Combine evaluated integers A, B, and C via the arithmetic expression A + B - C."",
+          ""branches"": null
+        }
+      ],
+      ""guards"": [
+        ""Ensure integer parsing of word numbers (ten=10, two=2, five=5, six=6, three=3, eight=8, seven=7) is consistent across all expressions."",
+        ""Verify conditional branches for every custom operator application strictly adhere to the given inequality and GCD rules.""
+      ],
+      ""render"": ""Provide the final numerical answer directly in number form.""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."",
+        ""latency"": 77.534,
+        ""contract"": {
+          ""goal"": {
+            ""answer_type"": ""calculation"",
+            ""success"": ""Evaluate expressions A, B, and C using the custom operations and compute the exact numerical value of A + B - C.""
+          },
+          ""givens"": [
+            ""Operation & definition: a & b = (a - b) if a * b > 0 else -a - -b"",
+            ""Operation >< definition: a >< b = (a - b) if a * b > 0 else a & b"",
+            ""Operation ~ definition: a ~ b = a + b if gcd(a, b) == 1 else gcd(a, b)"",
+            ""Operation : definition: a : b = (a & a) - b if b < 2 else (b & b) - a"",
+            ""Operation @ definition: a @ b = (2 >< b) * a if a > b else b"",
+            ""Operation ! definition: a ! b = (a - b) if a : b > 0 else a + b"",
+            ""Word numbers represented as digits (e.g., ten = 10, two = 2, five = 5, six = 6, three = 3, eight = 8, seven = 7)""
+          ],
+          ""unknowns"": [
+            ""Numerical value of A"",
+            ""Numerical value of B"",
+            ""Numerical value of C"",
+            ""Numerical value of A + B - C""
+          ],
+          ""program"": [
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Compute expression A by bottom-up substitution of custom operations & , >< , ~ , : , @ , !"",
+              ""branches"": null
+            },
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Compute expression B by resolving inner-to-outer nested custom operations with word numbers converted to integers."",
+              ""branches"": null
+            },
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Compute expression C by resolving inner-to-outer nested custom operations."",
+              ""branches"": null
+            },
+            {
+              ""op"": ""REDUCE"",
+              ""action"": ""Combine evaluated integers A, B, and C via the arithmetic expression A + B - C."",
+              ""branches"": null
+            }
+          ],
+          ""guards"": [
+            ""Ensure integer parsing of word numbers (ten=10, two=2, five=5, six=6, three=3, eight=8, seven=7) is consistent across all expressions."",
+            ""Verify conditional branches for every custom operator application strictly adhere to the given inequality and GCD rules.""
+          ],
+          ""render"": ""Provide the final numerical answer directly in number form.""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 29.69,
+    ""tokens"": {
+      ""prompt_tokens"": 1493,
+      ""completion_tokens"": 5,
+      ""total_tokens"": 1498
+    },
+    ""raw_output"": ""-1707"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 107.224,
+    ""total_tokens"": {
+      ""prompt_tokens"": 2150,
+      ""completion_tokens"": 594,
+      ""total_tokens"": 2744
+    },
+    ""answer"": ""-1707""
+  }
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Evaluate expressions A, B, and C using the custom operations and compute the exact numerical value of A + B - C.""
+  },
+  ""givens"": [
+    ""Operation & definition: a & b = (a - b) if a * b > 0 else -a - -b"",
+    ""Operation >< definition: a >< b = (a - b) if a * b > 0 else a & b"",
+    ""Operation ~ definition: a ~ b = a + b if gcd(a, b) == 1 else gcd(a, b)"",
+    ""Operation : definition: a : b = (a & a) - b if b < 2 else (b & b) - a"",
+    ""Operation @ definition: a @ b = (2 >< b) * a if a > b else b"",
+    ""Operation ! definition: a ! b = (a - b) if a : b > 0 else a + b"",
+    ""Word numbers represented as digits (e.g., ten = 10, two = 2, five = 5, six = 6, three = 3, eight = 8, seven = 7)""
+  ],
+  ""unknowns"": [
+    ""Numerical value of A"",
+    ""Numerical value of B"",
+    ""Numerical value of C"",
+    ""Numerical value of A + B - C""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Compute expression A by bottom-up substitution of custom operations & , >< , ~ , : , @ , !"",
+      ""branches"": null
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Compute expression B by resolving inner-to-outer nested custom operations with word numbers converted to integers."",
+      ""branches"": null
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Compute expression C by resolving inner-to-outer nested custom operations."",
+      ""branches"": null
+    },
+    {
+      ""op"": ""REDUCE"",
+      ""action"": ""Combine evaluated integers A, B, and C via the arithmetic expression A + B - C."",
+      ""branches"": null
+    }
+  ],
+  ""guards"": [
+    ""Ensure integer parsing of word numbers (ten=10, two=2, five=5, six=6, three=3, eight=8, seven=7) is consistent across all expressions."",
+    ""Verify conditional branches for every custom operator application strictly adhere to the given inequality and GCD rules.""
+  ],
+  ""render"": ""Provide the final numerical answer directly in number form.""
+}",PASS,1,4,72.836,107.224,2734.0,2744.0,,
+2026-09-04 22:41:49,gsm_symbolic,gsm_symbolic_0,"Question: Sanjay saw a 60-foot dolphin with 16 12-inch remoras attached to it. But a quarter of the remoras go away. What percentage of the dolphin's body length is the combined length of the remaining remoras?
+
+Solve the math problem step by step, and provide the final numerical answer directly.",20,PASS,20,"To find the percentage of the dolphin's body length represented by the combined length of the remaining remoras, let's break down the problem step by step:
+
+1. **Calculate the total number of remaining remoras:**
+   - Initially, there are 16 remoras.
+   - A quarter ($\frac{1}{4}$) of the remoras go away. 
+   - Number of remoras that leave = $16 \times \frac{1}{4} = 4$.
+   - Number of remaining remoras = $16 - 4 = 12$.
+
+2. **Calculate the total length of the remaining remoras:**
+   - Each remora is 12 inches (or 1 foot) long.
+   - Total length of 12 remoras = $12 \times 12\text{ inches} = 144\text{ inches}$.
+   - Convert this length to feet: $144\text{ inches} / 12\text{ inches/foot} = 12\text{ feet}$.
+
+3. **Calculate the percentage of the dolphin's body length:**
+   - The dolphin is 60 feet long.
+   - The combined length of the remaining remoras is 12 feet.
+   - Percentage = $\left(\frac{\text{Length of remoras}}{\text{Length of dolphin}}\right) \times 100$
+   - Percentage = $\left(\frac{12}{60}\right) \times 100 = 0.20 \times 100 = 20\%$
+
+20",PASS,20,"1. Calculate the initial number of remoras: 16.
+2. Calculate the number of remoras that go away: a quarter of 16, which is $16 \times \frac{1}{4} = 4$.
+3. Calculate the number of remaining remoras: $16 - 4 = 12$.
+4. Determine the length of one remora in feet: 12 inches = 1 foot.
+5. Calculate the combined length of the remaining remoras in feet: $12 \text{ remoras} \times 1 \text{ foot/remora} = 12 \text{ feet}$.
+6. Compare the combined length of the remaining remoras to the dolphin's body length (60 feet) as a percentage: 
+   $$\left(\frac{12}{60}\right) \times 100\% = 0.20 \times 100\% = 20\%$$
+
+20%","{
+  ""query"": ""Question: Sanjay saw a 60-foot dolphin with 16 12-inch remoras attached to it. But a quarter of the remoras go away. What percentage of the dolphin's body length is the combined length of the remaining remoras?\n\nSolve the math problem step by step, and provide the final numerical answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 23.882,
+    ""tokens"": {
+      ""prompt_tokens"": 82,
+      ""completion_tokens"": 351,
+      ""total_tokens"": 433
+    },
+    ""raw_output"": ""To find the percentage of the dolphin's body length represented by the combined length of the remaining remoras, let's break down the problem step by step:\n\n1. **Calculate the total number of remaining remoras:**\n   - Initially, there are 16 remoras.\n   - A quarter ($\\frac{1}{4}$) of the remoras go away. \n   - Number of remoras that leave = $16 \\times \\frac{1}{4} = 4$.\n   - Number of remaining remoras = $16 - 4 = 12$.\n\n2. **Calculate the total length of the remaining remoras:**\n   - Each remora is 12 inches (or 1 foot) long.\n   - Total length of 12 remoras = $12 \\times 12\\text{ inches} = 144\\text{ inches}$.\n   - Convert this length to feet: $144\\text{ inches} / 12\\text{ inches/foot} = 12\\text{ feet}$.\n\n3. **Calculate the percentage of the dolphin's body length:**\n   - The dolphin is 60 feet long.\n   - The combined length of the remaining remoras is 12 feet.\n   - Percentage = $\\left(\\frac{\\text{Length of remoras}}{\\text{Length of dolphin}}\\right) \\times 100$\n   - Percentage = $\\left(\\frac{12}{60}\\right) \\times 100 = 0.20 \\times 100 = 20\\%$\n\n20"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 42.043,
+    ""tokens"": {
+      ""prompt_tokens"": 279,
+      ""completion_tokens"": 356,
+      ""total_tokens"": 635
+    },
+    ""raw_output"": ""{\n  \""goal\"": {\n    \""answer_type\"": \""calculation\"",\n    \""success\"": \""Compute the exact percentage of the dolphin's body length represented by the combined length of the remaining remoras.\""\n  },\n  \""givens\"": [\n    \""Dolphin length = 60 feet\"",\n    \""Initial number of remoras = 16\"",\n    \""Remora individual length = 12 inches\"",\n    \""Fraction of remoras that go away = 1/4\""\n  ],\n  \""unknowns\"": [\n    \""Number of remaining remoras\"",\n    \""Combined length of remaining remoras in feet\"",\n    \""Percentage ratio of remaining remoras' combined length to dolphin's length\""\n  ],\n  \""program\"": [\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Calculate remaining remora count by subtracting a quarter from the initial 16 remoras.\""\n    },\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Convert the combined length of remaining remoras from inches to feet using the 12 inches per foot conversion factor.\""\n    },\n    {\n      \""op\"": \""SEQ\"",\n      \""action\"": \""Compute the percentage ratio of the combined remoras length in feet relative to the 60-foot dolphin length.\""\n    }\n  ],\n  \""guards\"": [\n    \""Unit consistency must be maintained by converting remora length from inches to feet before calculating percentages.\"",\n    \""The number of remaining remoras must be a non-negative integer.\""\n  ],\n  \""render\"": \""Provide the final numerical percentage directly.\""\n}"",
+    ""contract"": {
+      ""goal"": {
+        ""answer_type"": ""calculation"",
+        ""success"": ""Compute the exact percentage of the dolphin's body length represented by the combined length of the remaining remoras.""
+      },
+      ""givens"": [
+        ""Dolphin length = 60 feet"",
+        ""Initial number of remoras = 16"",
+        ""Remora individual length = 12 inches"",
+        ""Fraction of remoras that go away = 1/4""
+      ],
+      ""unknowns"": [
+        ""Number of remaining remoras"",
+        ""Combined length of remaining remoras in feet"",
+        ""Percentage ratio of remaining remoras' combined length to dolphin's length""
+      ],
+      ""program"": [
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Calculate remaining remora count by subtracting a quarter from the initial 16 remoras."",
+          ""branches"": null
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Convert the combined length of remaining remoras from inches to feet using the 12 inches per foot conversion factor."",
+          ""branches"": null
+        },
+        {
+          ""op"": ""SEQ"",
+          ""action"": ""Compute the percentage ratio of the combined remoras length in feet relative to the 60-foot dolphin length."",
+          ""branches"": null
+        }
+      ],
+      ""guards"": [
+        ""Unit consistency must be maintained by converting remora length from inches to feet before calculating percentages."",
+        ""The number of remaining remoras must be a non-negative integer.""
+      ],
+      ""render"": ""Provide the final numerical percentage directly.""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."",
+        ""latency"": 42.043,
+        ""contract"": {
+          ""goal"": {
+            ""answer_type"": ""calculation"",
+            ""success"": ""Compute the exact percentage of the dolphin's body length represented by the combined length of the remaining remoras.""
+          },
+          ""givens"": [
+            ""Dolphin length = 60 feet"",
+            ""Initial number of remoras = 16"",
+            ""Remora individual length = 12 inches"",
+            ""Fraction of remoras that go away = 1/4""
+          ],
+          ""unknowns"": [
+            ""Number of remaining remoras"",
+            ""Combined length of remaining remoras in feet"",
+            ""Percentage ratio of remaining remoras' combined length to dolphin's length""
+          ],
+          ""program"": [
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Calculate remaining remora count by subtracting a quarter from the initial 16 remoras."",
+              ""branches"": null
+            },
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Convert the combined length of remaining remoras from inches to feet using the 12 inches per foot conversion factor."",
+              ""branches"": null
+            },
+            {
+              ""op"": ""SEQ"",
+              ""action"": ""Compute the percentage ratio of the combined remoras length in feet relative to the 60-foot dolphin length."",
+              ""branches"": null
+            }
+          ],
+          ""guards"": [
+            ""Unit consistency must be maintained by converting remora length from inches to feet before calculating percentages."",
+            ""The number of remaining remoras must be a non-negative integer.""
+          ],
+          ""render"": ""Provide the final numerical percentage directly.""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 133.893,
+    ""tokens"": {
+      ""prompt_tokens"": 529,
+      ""completion_tokens"": 215,
+      ""total_tokens"": 744
+    },
+    ""raw_output"": ""1. Calculate the initial number of remoras: 16.\n2. Calculate the number of remoras that go away: a quarter of 16, which is $16 \\times \\frac{1}{4} = 4$.\n3. Calculate the number of remaining remoras: $16 - 4 = 12$.\n4. Determine the length of one remora in feet: 12 inches = 1 foot.\n5. Calculate the combined length of the remaining remoras in feet: $12 \\text{ remoras} \\times 1 \\text{ foot/remora} = 12 \\text{ feet}$.\n6. Compare the combined length of the remaining remoras to the dolphin's body length (60 feet) as a percentage: \n   $$\\left(\\frac{12}{60}\\right) \\times 100\\% = 0.20 \\times 100\\% = 20\\%$$\n\n20%"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 175.936,
+    ""total_tokens"": {
+      ""prompt_tokens"": 808,
+      ""completion_tokens"": 571,
+      ""total_tokens"": 1379
+    },
+    ""answer"": ""1. Calculate the initial number of remoras: 16.\n2. Calculate the number of remoras that go away: a quarter of 16, which is $16 \\times \\frac{1}{4} = 4$.\n3. Calculate the number of remaining remoras: $16 - 4 = 12$.\n4. Determine the length of one remora in feet: 12 inches = 1 foot.\n5. Calculate the combined length of the remaining remoras in feet: $12 \\text{ remoras} \\times 1 \\text{ foot/remora} = 12 \\text{ feet}$.\n6. Compare the combined length of the remaining remoras to the dolphin's body length (60 feet) as a percentage: \n   $$\\left(\\frac{12}{60}\\right) \\times 100\\% = 0.20 \\times 100\\% = 20\\%$$\n\n20%""
+  }
+}","{
+  ""goal"": {
+    ""answer_type"": ""calculation"",
+    ""success"": ""Compute the exact percentage of the dolphin's body length represented by the combined length of the remaining remoras.""
+  },
+  ""givens"": [
+    ""Dolphin length = 60 feet"",
+    ""Initial number of remoras = 16"",
+    ""Remora individual length = 12 inches"",
+    ""Fraction of remoras that go away = 1/4""
+  ],
+  ""unknowns"": [
+    ""Number of remaining remoras"",
+    ""Combined length of remaining remoras in feet"",
+    ""Percentage ratio of remaining remoras' combined length to dolphin's length""
+  ],
+  ""program"": [
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Calculate remaining remora count by subtracting a quarter from the initial 16 remoras."",
+      ""branches"": null
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Convert the combined length of remaining remoras from inches to feet using the 12 inches per foot conversion factor."",
+      ""branches"": null
+    },
+    {
+      ""op"": ""SEQ"",
+      ""action"": ""Compute the percentage ratio of the combined remoras length in feet relative to the 60-foot dolphin length."",
+      ""branches"": null
+    }
+  ],
+  ""guards"": [
+    ""Unit consistency must be maintained by converting remora length from inches to feet before calculating percentages."",
+    ""The number of remaining remoras must be a non-negative integer.""
+  ],
+  ""render"": ""Provide the final numerical percentage directly.""
+}",PASS,1,3,23.882,175.936,433.0,1379.0,,
