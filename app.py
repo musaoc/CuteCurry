@@ -27,6 +27,10 @@ from benchmark_loader import (
     BBH_TASKS,
     fetch_arc_challenge,
     fetch_bbh_task,
+    fetch_gsm_symbolic,
+    fetch_gsm_noop,
+    fetch_gpqa_diamond,
+    fetch_mmlu_pro,
     evaluate_prediction,
     load_cumulative_results,
     save_cumulative_results,
@@ -403,15 +407,19 @@ with tab_standard:
     col_bench_sel, col_mode_sel, col_throttle = st.columns([3, 2, 2])
     
     benchmark_options = {
-        "ARC-Challenge": "AI2 ARC-Challenge (Science & Deductive Reasoning)",
-        "dyck_languages": "BBH: Dyck Languages (Bracket Matching)",
-        "tracking_shuffled_objects_three_objects": "BBH: Tracking Shuffled Objects (3 Objects)",
-        "tracking_shuffled_objects_five_objects": "BBH: Tracking Shuffled Objects (5 Objects)",
-        "tracking_shuffled_objects_seven_objects": "BBH: Tracking Shuffled Objects (7 Objects)",
-        "logical_deduction_three_objects": "BBH: Logical Deduction (3 Objects)",
-        "date_understanding": "BBH: Date Understanding (Temporal Math)",
-        "boolean_expressions": "BBH: Boolean Expressions (Nested Logic)",
-        "formal_fallacies": "BBH: Formal Fallacies (Valid vs Fallacious)",
+        "gpqa_diamond": "💎 GPQA Diamond: Graduate-Level Google-Proof Reasoning (Hardest)",
+        "mmlu_pro": "🔥 MMLU-Pro: Advanced 10-Option Multi-Discipline Reasoning (2024)",
+        "ARC-Challenge": "🔬 AI2 ARC-Challenge (Science & Deductive Reasoning)",
+        "gsm_noop": "🎯 GSM-NoOp: Math Reasoning with Adversarial Distractors",
+        "gsm_symbolic": "📐 GSM-Symbolic: Apple ML Mathematical Reasoning",
+        "dyck_languages": "🧩 BBH: Dyck Languages (Bracket Matching)",
+        "tracking_shuffled_objects_three_objects": "🔀 BBH: Tracking Shuffled Objects (3 Objects)",
+        "tracking_shuffled_objects_five_objects": "🔀 BBH: Tracking Shuffled Objects (5 Objects)",
+        "tracking_shuffled_objects_seven_objects": "🔀 BBH: Tracking Shuffled Objects (7 Objects)",
+        "logical_deduction_three_objects": "🧠 BBH: Logical Deduction (3 Objects)",
+        "date_understanding": "📅 BBH: Date Understanding (Temporal Math)",
+        "boolean_expressions": "⚡ BBH: Boolean Expressions (Nested Logic)",
+        "formal_fallacies": "⚖️ BBH: Formal Fallacies (Valid vs Fallacious)",
     }
     
     with col_bench_sel:
@@ -419,7 +427,7 @@ with tab_standard:
             "Select Benchmark Dataset",
             options=list(benchmark_options.keys()),
             format_func=lambda k: benchmark_options[k],
-            help="ARC-Challenge or official BIG-Bench Hard (BBH) tasks.",
+            help="GPQA Diamond (Hardest), MMLU-Pro (2024), GSM-NoOp, GSM-Symbolic, ARC-Challenge, or BIG-Bench Hard.",
         )
         
     with col_mode_sel:
@@ -447,6 +455,14 @@ with tab_standard:
         try:
             if chosen_bench_key == "ARC-Challenge":
                 problem_pool = fetch_arc_challenge(limit=100, offset=0)
+            elif chosen_bench_key == "gpqa_diamond":
+                problem_pool = fetch_gpqa_diamond(limit=100, offset=0)
+            elif chosen_bench_key == "mmlu_pro":
+                problem_pool = fetch_mmlu_pro(limit=100, offset=0)
+            elif chosen_bench_key == "gsm_symbolic":
+                problem_pool = fetch_gsm_symbolic(limit=100, offset=0)
+            elif chosen_bench_key == "gsm_noop":
+                problem_pool = fetch_gsm_noop(limit=100, offset=0)
             else:
                 problem_pool = fetch_bbh_task(chosen_bench_key, limit=100, offset=0)
         except Exception as e:
@@ -478,17 +494,37 @@ with tab_standard:
                 unsafe_allow_html=True
             )
             
+            # Highlight injected distractor clause if present (GSM-NoOp)
+            if next_sample.get("added_distractor"):
+                st.markdown(
+                    f"""
+                    <div style="background-color: #261c10; border: 1px solid #d29922; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
+                        <span style="color: #e3b341; font-weight: 700; font-size: 0.92rem;">⚠️ Injected Adversarial Distractor Clause (No-Op):</span>
+                        <div style="color: #f0f6fc; font-style: italic; margin-top: 4px;">"{next_sample['added_distractor']}"</div>
+                        <div style="color: #8b949e; font-size: 0.82rem; margin-top: 4px;">ℹ️ <b>Why Mathematically Irrelevant:</b> {next_sample.get('why_irrelevant', '')}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+            
             col_prev_q, col_prev_gt = st.columns([3, 2])
             with col_prev_q:
                 st.markdown("**📨 Exact Formatted Query Sent to LLM:**")
                 st.code(next_sample["query"], language="text")
             with col_prev_gt:
                 st.markdown("**🎯 Ground Truth & Evaluation Target:**")
-                st.markdown(f"- **Expected Ground Truth Choice:** `{next_sample['ground_truth']}`")
-                if "valid_choices" in next_sample:
+                st.markdown(f"- **Expected Ground Truth Target:** `{next_sample['ground_truth']}`")
+                if next_sample.get("valid_choices"):
                     st.markdown(f"- **Candidate Options:** `{', '.join(next_sample['valid_choices'])}`")
-                st.markdown("- **Evaluation Metric:** Exact Option Match via Regex Extractor")
-                st.caption("Extracts option letters (A, B, C, D) or boolean states, ignoring conversational filler.")
+                if next_sample.get("category"):
+                    st.markdown(f"- **Academic Discipline:** `{next_sample['category'].capitalize()}`")
+                if chosen_bench_key == "gpqa_diamond":
+                    st.markdown("- **Difficulty Tier:** `PhD-Level Google-Proof` (34% non-expert human baseline)")
+                elif chosen_bench_key == "mmlu_pro":
+                    st.markdown("- **Difficulty Tier:** `10-Choice Reasoning` (10% random chance baseline)")
+                eval_method = "Numerical Equivalence Extractor (tolerates formatting & trailing periods)" if "gsm" in chosen_bench_key else "Exact Option Match via Regex Extractor"
+                st.markdown(f"- **Evaluation Metric:** {eval_method}")
+                st.caption("Verbatim outputs of all models are preserved and exported in full JSON.")
     else:
         st.info(f"All {total_available} loaded questions for this benchmark have been evaluated!")
         

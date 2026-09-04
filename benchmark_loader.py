@@ -205,6 +205,246 @@ def fetch_bbh_task(task_key: str = "logical_deduction_three_objects", limit: int
     return problems
 
 
+def fetch_gsm_symbolic(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches official GSM-Symbolic questions (Apple ML Research) from Hugging Face
+    and formats them with ground-truth target numbers.
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / f"gsm_symbolic_{offset}_{limit}.json"
+    
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+            
+    url = f"https://datasets-server.huggingface.co/rows?dataset=apple%2FGSM-Symbolic&config=p1&split=test&offset={offset}&limit={limit}"
+    response = requests.get(url, timeout=15)
+    response.raise_for_status()
+    data = response.json()
+    
+    problems = []
+    for item in data.get("rows", []):
+        row = item.get("row", {})
+        q_id = f"gsm_symbolic_{row.get('id', len(problems))}"
+        question = row.get("question", "")
+        answer_raw = row.get("answer", "")
+        
+        # Extract numerical ground truth after ####
+        gt_match = re.search(r"####\s*(-?[\d,]+(?:\.\d+)?)", answer_raw)
+        gt = gt_match.group(1).replace(",", "").strip() if gt_match else ""
+        
+        formatted_query = (
+            f"Question: {question}\n\n"
+            f"Solve the math problem step by step, and provide the final numerical answer directly."
+        )
+        
+        problems.append({
+            "id": q_id,
+            "benchmark": "GSM-Symbolic (Apple ML)",
+            "title": f"GSM-Symbolic #{row.get('id', len(problems))}",
+            "question_text": question,
+            "query": formatted_query,
+            "ground_truth": gt,
+            "full_solution": answer_raw,
+            "valid_choices": [],
+        })
+        
+    try:
+        with open(cache_file, "w", encoding="utf-8") as f:
+            json.dump(problems, f, indent=2)
+    except Exception:
+        pass
+        
+    return problems
+
+
+def fetch_gsm_noop(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches GSM-NoOp problems (GSM8K with injected distractor / No-Op clauses).
+    Tests whether the model incorrectly incorporates irrelevant clauses into reasoning.
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / "gsm_noop.json"
+    
+    raw_examples = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                raw_examples = json.load(f)
+        except Exception:
+            raw_examples = []
+            
+    if not raw_examples:
+        url = "https://huggingface.co/datasets/Experimental-Orange/gsm-noop-audited/raw/main/distractors/GSM_noop_100.jsonl"
+        response = requests.get(url, timeout=20)
+        response.raise_for_status()
+        raw_examples = []
+        for line in response.text.strip().split("\n"):
+            if line.strip():
+                try:
+                    raw_examples.append(json.loads(line.strip()))
+                except Exception:
+                    pass
+        try:
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(raw_examples, f, indent=2)
+        except Exception:
+            pass
+            
+    selected_slice = raw_examples[offset : offset + limit]
+    problems = []
+    for idx, item in enumerate(selected_slice):
+        q_id = f"gsm_noop_{offset + idx}"
+        question = item.get("question", "")
+        gold = item.get("gold_answer")
+        if not gold:
+            m = re.search(r"####\s*(-?[\d,]+(?:\.\d+)?)", item.get("answer", ""))
+            gold = m.group(1).replace(",", "").strip() if m else ""
+            
+        formatted_query = (
+            f"Question: {question}\n\n"
+            f"Solve the math problem step by step, and provide the final numerical answer directly."
+        )
+        
+        problems.append({
+            "id": q_id,
+            "benchmark": "GSM-NoOp (Adversarial Distractors)",
+            "title": f"GSM-NoOp #{offset + idx + 1}",
+            "question_text": question,
+            "query": formatted_query,
+            "ground_truth": str(gold).replace(",", "").strip(),
+            "full_solution": item.get("answer", ""),
+            "added_distractor": item.get("added_clause", ""),
+            "why_irrelevant": item.get("why_irrelevant", ""),
+            "valid_choices": [],
+        })
+        
+    return problems
+
+
+def fetch_gpqa_diamond(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches GPQA Diamond (Google-Proof Q&A) - widely recognized as the single hardest
+    reasoning benchmark for frontier models, featuring PhD-level science problems
+    (quantum physics, organic chemistry, molecular genetics).
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / "gpqa_diamond.json"
+    
+    raw_records = []
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                raw_records = json.load(f)
+        except Exception:
+            raw_records = []
+            
+    if not raw_records:
+        import io
+        csv_url = "https://huggingface.co/datasets/aradhye/gpqa_diamond/raw/main/gpqa_diamond.csv"
+        try:
+            resp = requests.get(csv_url, timeout=20)
+            resp.raise_for_status()
+            df = pd.read_csv(io.StringIO(resp.text))
+            for idx, row in df.iterrows():
+                p_text = str(row.get("problem", "")).strip()
+                ans = str(row.get("answer", "")).strip().upper()
+                if p_text:
+                    raw_records.append({"problem": p_text, "answer": ans})
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(raw_records, f, indent=2)
+        except Exception:
+            pass
+            
+    selected_slice = raw_records[offset : offset + limit]
+    problems = []
+    for idx, item in enumerate(selected_slice):
+        q_id = f"gpqa_diamond_{offset + idx}"
+        problem_text = item.get("problem", "").strip()
+        answer = item.get("answer", "").strip().upper()
+        
+        formatted_query = (
+            f"{problem_text}\n\n"
+            f"Provide the exact correct option letter (A, B, C, or D) directly."
+        )
+        
+        problems.append({
+            "id": q_id,
+            "benchmark": "GPQA Diamond (Google-Proof PhD Reasoning)",
+            "title": f"GPQA Diamond #{offset + idx + 1}",
+            "question_text": problem_text.split("\n")[0] if "\n" in problem_text else problem_text[:100],
+            "query": formatted_query,
+            "valid_choices": ["A", "B", "C", "D"],
+            "ground_truth": answer,
+        })
+        
+    return problems
+
+
+def fetch_mmlu_pro(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
+    """
+    Fetches MMLU-Pro (June 2024) - modern upgrade to saturated MMLU with 10 options (A-J),
+    testing complex multi-step academic reasoning across 14 disciplines.
+    """
+    _ensure_cache_dir()
+    cache_file = CACHE_DIR / f"mmlu_pro_{offset}_{limit}.json"
+    
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+            
+    url = f"https://datasets-server.huggingface.co/rows?dataset=TIGER-Lab/MMLU-Pro&config=default&split=test&offset={offset}&limit={limit}"
+    response = requests.get(url, timeout=15)
+    response.raise_for_status()
+    data = response.json()
+    
+    letters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+    problems = []
+    for item in data.get("rows", []):
+        row = item.get("row", {})
+        q_id = f"mmlu_pro_{row.get('question_id', len(problems) + offset)}"
+        question = row.get("question", "")
+        options = row.get("options", [])
+        answer = str(row.get("answer", "")).strip().upper()
+        category = row.get("category", "General")
+        
+        opt_labels = letters[:len(options)]
+        options_formatted = [f"({lbl}) {txt}" for lbl, txt in zip(opt_labels, options)]
+        
+        formatted_query = (
+            f"Category: {category}\n\n"
+            f"Question: {question}\n\n"
+            f"Options:\n" + "\n".join(options_formatted) + "\n\n"
+            f"Provide the exact correct option letter ({', '.join(opt_labels)}) directly."
+        )
+        
+        problems.append({
+            "id": q_id,
+            "benchmark": f"MMLU-Pro ({category})",
+            "title": f"MMLU-Pro [{category.capitalize()}] #{row.get('question_id', len(problems) + offset + 1)}",
+            "question_text": question,
+            "query": formatted_query,
+            "options": dict(zip(opt_labels, options)),
+            "valid_choices": opt_labels,
+            "ground_truth": answer,
+            "category": category,
+        })
+        
+    try:
+        with open(cache_file, "w", encoding="utf-8") as f:
+            json.dump(problems, f, indent=2)
+    except Exception:
+        pass
+        
+    return problems
+
+
 CUMULATIVE_COLUMNS = [
     "timestamp",
     "benchmark",
@@ -316,6 +556,51 @@ def evaluate_prediction(
         if bracket_cand:
             return False, bracket_cand
         return False, text[:30]
+        
+    # Check for numerical answers (GSM-Symbolic, GSM-NoOp)
+    clean_gt_num = clean_gt.replace(",", "").strip()
+    is_numeric = False
+    gt_float = 0.0
+    try:
+        gt_float = float(clean_gt_num)
+        is_numeric = True
+    except ValueError:
+        is_numeric = False
+        
+    if is_numeric and not re.match(r"^[A-J]$", clean_gt, re.IGNORECASE):
+        # 1. Look for #### format
+        cand_num = None
+        m = re.findall(r"####\s*(-?[\d,]+(?:\.\d+)?)", text)
+        if m:
+            cand_num = m[-1].replace(",", "").strip()
+        # 2. Look for \boxed{...}
+        if not cand_num:
+            m = re.findall(r"\\boxed\{(-?[\d,]+(?:\.\d+)?)\}", text)
+            if m:
+                cand_num = m[-1].replace(",", "").strip()
+        # 3. Look for 'answer is ...'
+        if not cand_num:
+            m = re.findall(r"(?:the\s+answer\s+is|answer\s+is|answer:?|total:?|result:?|equals?)\s*[:\$]?\s*(-?[\d,]+(?:\.\d+)?)", text, re.IGNORECASE)
+            if m:
+                cand_num = m[-1].replace(",", "").strip()
+        # 4. Fallback: last number in the response
+        if not cand_num:
+            nums = re.findall(r"-?[\d,]+(?:\.\d+)?", text)
+            if nums:
+                valid = [n.replace(",", "").strip() for n in nums if any(c.isdigit() for c in n)]
+                if valid:
+                    cand_num = valid[-1]
+                    
+        if cand_num:
+            try:
+                cand_float = float(cand_num)
+                is_correct = (abs(cand_float - gt_float) < 1e-4)
+                return is_correct, cand_num
+            except ValueError:
+                pass
+                
+        preview = text.replace("\n", " ")[:30]
+        return False, f"Unparsed ('{preview}...')"
         
     extracted = extract_choice(text, valid_choices, options)
     

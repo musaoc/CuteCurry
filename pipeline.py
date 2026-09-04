@@ -56,9 +56,10 @@ def _safe_extract_tokens(response: Any) -> Dict[str, int]:
     return {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
 
-def _call_with_retry(fn, max_retries: int = 3, initial_delay: float = 4.0):
+def _call_with_retry(fn, max_retries: int = 4, initial_delay: float = 5.0):
     """
     Executes a callable with exponential backoff on HTTP 429 / RESOURCE_EXHAUSTED.
+    Parses Google's exact requested 'retry in Xs' server backoff when present.
     Safeguards operations against Gemini Free Tier rate limits (15 RPM).
     """
     delay = initial_delay
@@ -68,8 +69,17 @@ def _call_with_retry(fn, max_retries: int = 3, initial_delay: float = 4.0):
         except Exception as e:
             err_str = str(e).lower()
             if any(k in err_str for k in ["429", "resource_exhausted", "quota", "rate limit", "too many requests"]) and attempt < max_retries:
-                time.sleep(delay)
-                delay *= 2.0
+                # Check if server specified an explicit retry delay
+                server_delay_match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(e), re.IGNORECASE)
+                if not server_delay_match:
+                    server_delay_match = re.search(r"['\"]retryDelay['\"]\s*:\s*['\"](\d+)s['\"]", str(e), re.IGNORECASE)
+                    
+                if server_delay_match:
+                    sleep_time = float(server_delay_match.group(1)) + 1.5
+                else:
+                    sleep_time = delay
+                    delay *= 2.0
+                time.sleep(sleep_time)
             else:
                 raise e
 
