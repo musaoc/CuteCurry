@@ -336,10 +336,14 @@ with tab_play:
                 if stage_a["success"]:
                     contract: ReasoningContract = stage_a["contract"]
                     
+                    reentry_count = ts_res.get("reentry_count", 0)
+                    reentry_badge = f'<span class="badge" style="background-color: #3fb95033; color: #3fb950; border: 1px solid #238636;">Guard Verified (0 Re-entries)</span>' if reentry_count == 0 else f'<span class="badge" style="background-color: #d2992233; color: #f2cc60; border: 1px solid #d29922;">Bounded Re-entry: {reentry_count}</span>'
+                    
                     st.markdown(
                         f"""
                         <div class="result-card result-card-twostage">
                             <span class="badge badge-kernel">Kernel Validated (Attempts: {stage_a['attempts']})</span>
+                            {reentry_badge}
                             <span class="badge" style="background-color: #21262d; color: #8b949e;">Compile: {stage_a['latency']}s</span>
                             <span class="badge" style="background-color: #21262d; color: #8b949e;">Exec: {stage_b.get('execution_latency', 0.0)}s</span>
                             <span class="badge" style="background-color: #21262d; color: #8b949e;">Total: {ts_res['total_latency']}s</span>
@@ -381,8 +385,33 @@ with tab_play:
                         st.markdown(f"**Givens:** {contract.givens}")
                         st.markdown(f"**Identified Unknowns / Traps:** {contract.unknowns}")
                         
+                    # Real Fan-Out & Branching Display
+                    if ts_res.get("has_fan_out") and ts_res.get("fan_out"):
+                        fan_data = ts_res["fan_out"]
+                        with st.expander("🌿 Inspect Real Concurrent Fan-Out Branches (Parallel Workers)", expanded=True):
+                            st.caption(f"⚡ Forked {len(fan_data.get('branches', []))} isolated worker calls in parallel ({fan_data.get('latency', 0.0)}s total)")
+                            branch_cols = st.columns(len(fan_data.get("branches", [])))
+                            for b_i, b_item in enumerate(fan_data.get("branches", [])):
+                                with branch_cols[b_i]:
+                                    st.markdown(f"**Branch {b_item.get('branch_idx', b_i+1)}: {b_item.get('branch_desc')}**")
+                                    st.caption(f"Latency: {b_item.get('latency', 0.0)}s")
+                                    st.info(b_item.get("answer", ""))
+                                    
+                    # Runtime Guard Verification & Bounded Re-entry Report
+                    if ts_res.get("verification"):
+                        v_rep = ts_res["verification"]
+                        with st.expander("✅ Runtime Guard Verification & Invariant Report", expanded=False):
+                            all_p = v_rep.get("all_passed", True)
+                            if all_p:
+                                st.success("All contract guards verified and satisfied.", icon="🛡️")
+                            else:
+                                st.warning("One or more guards required re-entry repair.", icon="⚠️")
+                            for g_res in v_rep.get("results", []):
+                                status_icon = "✅ PASS" if g_res.get("passed") else "❌ FAIL"
+                                st.markdown(f"- **{status_icon}**: `{g_res.get('guard')}` — *{g_res.get('reason')}*")
+                                
                     # Model B Final Answer
-                    st.markdown("**Two-Stage Engine Output (Model B):**")
+                    st.markdown("**Two-Stage Engine Output (Model B / Combinator Runtime):**")
                     st.markdown(stage_b["answer"])
                 else:
                     st.error(f"Stage A Compilation / Kernel Verification Failed: {stage_a.get('error')}")

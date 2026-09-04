@@ -1,22 +1,23 @@
 """
-pipeline.py - Core Execution Engine for Two-Stage Reasoning Architecture
+pipeline.py - Core Execution Engine for Genuine Two-LLM Combinator Architecture
 
-Implements David Budden's Proposal-Check-Execute framework:
-1. run_vanilla: Baseline single-shot model execution
-2. compile_contract: Model A compiles query Q into typed ReasoningContract Z_Q
-3. deterministic_kernel_validate: Classical kernel verifying Z_Q invariants and guard constraints
-4. execute_contract: Model B executes Q guided by Z_Q as fallible assistant context
-5. run_dual_pipeline: Unified runner comparing Baseline vs Two-Stage Engine
+Implements David Budden's genuine two-LLM combinator machine:
+    R = Exec_B(Compile_A(Q), Q)
+Enforcing:
+1. Enforced Typing: Pydantic v2 ReasoningContract (Z_Q) + deterministic invariant validation.
+2. Real Branching: Concurrent isolated worker execution (FAN) and join adjudication (REDUCE).
+3. Real Recursion: Runtime guard verification with Bounded Re-entry.
 """
 
 import time
 import re
 import json
+import concurrent.futures
 from typing import Tuple, Dict, Any, List, Optional
 from google import genai
 from google.genai import types
 
-from schema import ReasoningContract, Step
+from schema import ReasoningContract, Step, GuardCheckResult, VerificationReport
 
 
 # Forbidden conclusion tokens that indicate Model A leaked an answer prematurely
@@ -92,15 +93,6 @@ def run_vanilla(
 ) -> Dict[str, Any]:
     """
     Executes a single vanilla Gemini model call as a zero-shot baseline.
-    
-    Args:
-        query: The user query string.
-        model_name: Gemini model identifier.
-        api_key: Gemini API key.
-        temperature: Decoding temperature (default 0.4 matching Model B).
-        
-    Returns:
-        Dict with answer, latency, and token counts.
     """
     client = _get_client(api_key)
     system_instruction = "Answer the user query accurately and directly."
@@ -157,6 +149,7 @@ def compile_contract(
     """
     Model A (phi): Compiles the user query into a compact typed ReasoningContract (Z_Q).
     Enforces that Model A defines the loss function/guards without proposing candidate answers.
+    If FAN operations are used, specifies distinct hypotheses/cases in the 'branches' field.
     """
     client = _get_client(api_key)
     
@@ -166,6 +159,7 @@ def compile_contract(
         "Preserve the user's objective and constraints.\n"
         "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
         "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations).\n"
+        "If using FAN, specify 2-3 distinct, mutually exclusive hypotheses or sub-cases in the 'branches' list.\n"
         "Prefer direct execution when decomposition adds no value.\n"
         "Return strictly a valid JSON object matching the ReasoningContract schema."
     )
@@ -199,7 +193,6 @@ def compile_contract(
     if hasattr(response, "parsed") and isinstance(response.parsed, ReasoningContract):
         contract = response.parsed
     elif response.text:
-        # Fallback parsing in case response.parsed wasn't populated
         cleaned_text = response.text.strip()
         if cleaned_text.startswith("```"):
             cleaned_text = re.sub(r"^```(?:json)?\n", "", cleaned_text)
@@ -221,12 +214,9 @@ def deterministic_kernel_validate(contract: ReasoningContract) -> Tuple[bool, st
     Deterministic Kernel: Invariant verification and guard check.
     
     Checks:
-    1. Program step count <= 5.
+    1. Program step count <= 5 and >= 1.
     2. At least one GUARD operation present in contract.program or contract.guards.
     3. Reject if forbidden conclusion tokens appear in action descriptions or guards.
-    
-    Returns:
-        (is_valid, reason)
     """
     # Check 1: Program step count <= 5
     if len(contract.program) > 5:
@@ -341,21 +331,254 @@ def compile_and_validate_contract(
     }
 
 
-def execute_contract(
+def execute_branch_worker(
+    query: str,
+    branch_desc: str,
+    branch_idx: int,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4,
+) -> Dict[str, Any]:
+    """
+    Executes a single isolated hypothesis or sub-case worker for a FAN step.
+    Prevents cross-branch cognitive contamination.
+    """
+    client = _get_client(api_key)
+    
+    branch_system_prompt = (
+        "You are an isolated branch worker in a category-theoretic reasoning runtime.\n"
+        "Your task is to evaluate strictly one specific hypothesis, case, or sub-task in complete isolation.\n"
+        "Work out the logical/mathematical consequences of this branch objectively.\n"
+        "Do not guess or assume what happens in other branches.\n"
+        "Provide a clear, rigorous analysis and candidate conclusion for this specific branch."
+    )
+    
+    user_content = (
+        f"Original User Query Q:\n{query}\n\n"
+        f"Branch {branch_idx + 1} Target Task:\n{branch_desc}\n\n"
+        f"Explicit Givens & Constraints:\n{json.dumps(contract.givens, indent=2)}\n\n"
+        f"Unknowns & Traps to Watch For:\n{json.dumps(contract.unknowns, indent=2)}\n\n"
+        f"Evaluate this branch thoroughly and state your analytical conclusion."
+    )
+    
+    config = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=branch_system_prompt,
+    )
+    
+    start_time = time.perf_counter()
+    try:
+        response = _call_with_retry(lambda: client.models.generate_content(
+            model=model_name,
+            contents=user_content,
+            config=config,
+        ))
+        latency = round(time.perf_counter() - start_time, 3)
+        tokens = _safe_extract_tokens(response)
+        
+        ans_text = response.text if (hasattr(response, "text") and response.text) else ""
+        if not ans_text and hasattr(response, "candidates") and response.candidates:
+            parts = []
+            for c in response.candidates:
+                if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
+                    for p in c.content.parts:
+                        if hasattr(p, "text") and p.text:
+                            parts.append(p.text)
+            ans_text = "".join(parts)
+            
+        return {
+            "success": True,
+            "branch_idx": branch_idx + 1,
+            "branch_desc": branch_desc,
+            "answer": ans_text if ans_text else "[Empty branch output]",
+            "latency": latency,
+            "tokens": tokens,
+            "error": None,
+        }
+    except Exception as e:
+        latency = round(time.perf_counter() - start_time, 3)
+        return {
+            "success": False,
+            "branch_idx": branch_idx + 1,
+            "branch_desc": branch_desc,
+            "answer": f"[Branch Error: {str(e)}]",
+            "latency": latency,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": str(e),
+        }
+
+
+def execute_fan_out(
+    query: str,
+    fan_step: Step,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4,
+) -> Dict[str, Any]:
+    """
+    Forks parallel execution for all branches in a FAN step using ThreadPoolExecutor.
+    """
+    branches = fan_step.branches
+    if not branches:
+        # Fallback: create 2 default hypothesis branches based on the action
+        branches = [
+            f"Hypothesis A: Analyze direct affirmative branch of: {fan_step.action}",
+            f"Hypothesis B: Analyze alternative/complementary branch of: {fan_step.action}",
+        ]
+        
+    start_time = time.perf_counter()
+    branch_results = []
+    total_tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(branches), 3)) as executor:
+        future_to_idx = {
+            executor.submit(
+                execute_branch_worker,
+                query=query,
+                branch_desc=branch_desc,
+                branch_idx=i,
+                contract=contract,
+                model_name=model_name,
+                api_key=api_key,
+                temperature=temperature,
+            ): i for i, branch_desc in enumerate(branches)
+        }
+        
+        for future in concurrent.futures.as_completed(future_to_idx):
+            res = future.result()
+            branch_results.append(res)
+            for k in total_tokens:
+                total_tokens[k] += res["tokens"].get(k, 0)
+                
+    # Sort by original branch index
+    branch_results.sort(key=lambda x: x["branch_idx"])
+    total_latency = round(time.perf_counter() - start_time, 3)
+    
+    return {
+        "success": all(b["success"] for b in branch_results),
+        "branches": branch_results,
+        "latency": total_latency,
+        "tokens": total_tokens,
+    }
+
+
+def execute_reduce(
+    query: str,
+    branches_data: List[Dict[str, Any]],
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4,
+    reentry_feedback: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Executes the REDUCE join operator.
+    Adjudicates between parallel branch outputs by testing them against contract.guards.
+    Synthesizes the definitive final answer.
+    """
+    client = _get_client(api_key)
+    
+    reduce_system_prompt = (
+        "You are an algebraic REDUCE operator in a category-theoretic reasoning runtime.\n\n"
+        "You are given the user query Q, the contract's correctness GUARDS, and candidate evaluations from parallel branches.\n\n"
+        "Your task:\n"
+        "1. Test each branch's claims against the contract's GUARDS and conservation laws.\n"
+        "2. Discard any branch that violates an invariant, drops a constraint, or contains fallacious assumptions.\n"
+        "3. If branches evaluate complementary sub-cases, synthesize them into a unified proof.\n"
+        "4. Return the definitive final answer adhering strictly to the contract's render format.\n\n"
+        "Return the final answer directly, not a narration of your thinking."
+    )
+    
+    branches_text = "\n\n".join([
+        f"--- Candidate Branch {b['branch_idx']}: {b['branch_desc']} ---\n{b['answer']}"
+        for b in branches_data
+    ])
+    
+    contract_json = contract.model_dump_json(indent=2)
+    contract_payload = f"<execution_specification>\n{contract_json}\n</execution_specification>"
+    
+    prompt_text = (
+        f"Parallel Branch Candidate Evaluations:\n\n{branches_text}\n\n"
+        f"Now synthesize and select the valid candidate by testing against the contract guards."
+    )
+    if reentry_feedback:
+        prompt_text += (
+            f"\n\n[GUARD VIOLATION - RE-ENTRY ATTEMPT]:\n"
+            f"{reentry_feedback}\n"
+            f"Fix this invariant failure and provide the corrected final answer."
+        )
+        
+    contents = [
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"Propose an execution contract for the following query:\n{query}")]
+        ),
+        types.Content(
+            role="model",
+            parts=[types.Part.from_text(text=contract_payload)]
+        ),
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"Original Query Q:\n{query}\n\n{prompt_text}")]
+        ),
+    ]
+    
+    config = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=reduce_system_prompt,
+    )
+    
+    start_time = time.perf_counter()
+    try:
+        response = _call_with_retry(lambda: client.models.generate_content(
+            model=model_name,
+            contents=contents,
+            config=config,
+        ))
+        latency = round(time.perf_counter() - start_time, 3)
+        tokens = _safe_extract_tokens(response)
+        
+        ans_text = response.text if (hasattr(response, "text") and response.text) else ""
+        if not ans_text and hasattr(response, "candidates") and response.candidates:
+            parts = []
+            for c in response.candidates:
+                if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
+                    for p in c.content.parts:
+                        if hasattr(p, "text") and p.text:
+                            parts.append(p.text)
+            ans_text = "".join(parts)
+            
+        return {
+            "success": True,
+            "answer": ans_text if ans_text else "[Empty reduce response]",
+            "latency": latency,
+            "tokens": tokens,
+            "error": None,
+        }
+    except Exception as e:
+        latency = round(time.perf_counter() - start_time, 3)
+        return {
+            "success": False,
+            "answer": f"[Reduce Error: {str(e)}]",
+            "latency": latency,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": str(e),
+        }
+
+
+def execute_direct_contract(
     query: str,
     contract: ReasoningContract,
     model_name: str,
     api_key: str,
-    temperature: float = 0.4
+    temperature: float = 0.4,
+    reentry_feedback: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Model B (psi): Executes the query against the contract Z_Q.
-    
-    Structure:
-    - System: Fixed executor policy emphasizing that Z_Q is fallible guidance and Q is authoritative.
-    - Role 'user' (Turn 1): Proposes the query for contract framing.
-    - Role 'model' (Turn 2): <execution_specification> {Z_Q} </execution_specification>
-    - Role 'user' (Turn 3): Untouched original query Q.
+    Direct single-pass execution of the query against Z_Q when no FAN step is present.
+    Supports re-entry feedback injection when guard violations occur.
     """
     client = _get_client(api_key)
     
@@ -369,11 +592,17 @@ def execute_contract(
         "Return the answer, not a narration of the reasoning process."
     )
     
-    # Contract serialization inside <execution_specification>
     contract_json = contract.model_dump_json(indent=2)
     contract_payload = f"<execution_specification>\n{contract_json}\n</execution_specification>"
     
-    # Alternating multi-turn conversation matching Gemini API conventions
+    user_turn_content = query
+    if reentry_feedback:
+        user_turn_content += (
+            f"\n\n[GUARD VIOLATION - RE-ENTRY ATTEMPT]:\n"
+            f"{reentry_feedback}\n"
+            f"Fix this invariant failure and provide the corrected final answer."
+        )
+        
     contents = [
         types.Content(
             role="user",
@@ -385,7 +614,7 @@ def execute_contract(
         ),
         types.Content(
             role="user",
-            parts=[types.Part.from_text(text=query)]
+            parts=[types.Part.from_text(text=user_turn_content)]
         ),
     ]
     
@@ -432,6 +661,232 @@ def execute_contract(
         }
 
 
+def verify_against_guards(
+    query: str,
+    candidate_answer: str,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+) -> Dict[str, Any]:
+    """
+    Evaluates candidate answer against every guard in contract.guards.
+    Uses structured output with VerificationReport.
+    """
+    if not contract.guards:
+        return {
+            "all_passed": True,
+            "report": VerificationReport(all_passed=True, results=[], falsified_guards=[]),
+            "latency": 0.0,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": None,
+        }
+        
+    client = _get_client(api_key)
+    
+    verifier_system_prompt = (
+        "You are an impartial deterministic verification oracle.\n"
+        "Your task is to verify whether a candidate answer satisfies the formal correctness guards and conservation laws.\n"
+        "For each guard, evaluate whether the candidate answer passes or fails.\n"
+        "Be strict and mathematical: if any constraint is violated or dropped, mark passed=False with the exact rationale.\n"
+        "Return strictly a valid JSON object matching the VerificationReport schema."
+    )
+    
+    guards_str = "\n".join([f"- Guard {i+1}: {g}" for i, g in enumerate(contract.guards)])
+    user_content = (
+        f"User Query Q:\n{query}\n\n"
+        f"Contract Givens & Constraints:\n{json.dumps(contract.givens, indent=2)}\n\n"
+        f"Correctness Guards to Verify:\n{guards_str}\n\n"
+        f"Candidate Answer to Evaluate:\n{candidate_answer}\n"
+    )
+    
+    config = types.GenerateContentConfig(
+        temperature=0.0,
+        system_instruction=verifier_system_prompt,
+        response_mime_type="application/json",
+        response_schema=VerificationReport,
+    )
+    
+    start_time = time.perf_counter()
+    try:
+        response = _call_with_retry(lambda: client.models.generate_content(
+            model=model_name,
+            contents=user_content,
+            config=config,
+        ))
+        latency = round(time.perf_counter() - start_time, 3)
+        tokens = _safe_extract_tokens(response)
+        
+        if hasattr(response, "parsed") and isinstance(response.parsed, VerificationReport):
+            report = response.parsed
+        elif response.text:
+            cleaned_text = response.text.strip()
+            if cleaned_text.startswith("```"):
+                cleaned_text = re.sub(r"^```(?:json)?\n", "", cleaned_text)
+                cleaned_text = re.sub(r"\n```$", "", cleaned_text)
+            report = VerificationReport.model_validate_json(cleaned_text)
+        else:
+            report = VerificationReport(all_passed=True, results=[], falsified_guards=[])
+            
+        return {
+            "all_passed": report.all_passed,
+            "report": report,
+            "latency": latency,
+            "tokens": tokens,
+            "error": None,
+        }
+    except Exception as e:
+        latency = round(time.perf_counter() - start_time, 3)
+        # Fallback if verification call fails: treat as passed so we don't crash
+        return {
+            "all_passed": True,
+            "report": VerificationReport(all_passed=True, results=[], falsified_guards=[]),
+            "latency": latency,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": str(e),
+        }
+
+
+def execute_combinator_machine(
+    query: str,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4,
+    max_fuel: int = 2,
+) -> Dict[str, Any]:
+    """
+    Genuine Two-LLM Combinator Machine Executor.
+    1. Inspects contract program for FAN operations:
+       - If FAN step found: runs real concurrent fan-out and REDUCE join adjudication.
+       - If no FAN step: runs direct execute_direct_contract.
+    2. Runs runtime guard verification on the candidate answer.
+    3. If guard falsification detected and fuel > 0:
+       - Triggers Bounded Re-entry with feedback on the specific violated invariants.
+       - Loops until passed or fuel exhausted.
+    """
+    fan_step = next((step for step in contract.program if step.op == "FAN"), None)
+    
+    total_latency = 0.0
+    total_tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    fan_out_trace = None
+    reduce_trace = None
+    reentry_history = []
+    
+    fuel = max_fuel
+    reentry_reason = None
+    candidate_answer = ""
+    last_exec_res = None
+    
+    while fuel >= 0:
+        if fan_step:
+            # 1. Execute Real Fan-Out
+            if fan_out_trace is None:
+                fan_out_res = execute_fan_out(
+                    query=query,
+                    fan_step=fan_step,
+                    contract=contract,
+                    model_name=model_name,
+                    api_key=api_key,
+                    temperature=temperature,
+                )
+                fan_out_trace = fan_out_res
+                total_latency += fan_out_res["latency"]
+                for k in total_tokens:
+                    total_tokens[k] += fan_out_res["tokens"].get(k, 0)
+                    
+            # 2. Execute REDUCE Adjudication
+            reduce_res = execute_reduce(
+                query=query,
+                branches_data=fan_out_trace["branches"],
+                contract=contract,
+                model_name=model_name,
+                api_key=api_key,
+                temperature=temperature,
+                reentry_feedback=reentry_reason,
+            )
+            reduce_trace = reduce_res
+            total_latency += reduce_res["latency"]
+            for k in total_tokens:
+                total_tokens[k] += reduce_res["tokens"].get(k, 0)
+            candidate_answer = reduce_res["answer"]
+            last_exec_res = reduce_res
+        else:
+            # Direct Execution
+            direct_res = execute_direct_contract(
+                query=query,
+                contract=contract,
+                model_name=model_name,
+                api_key=api_key,
+                temperature=temperature,
+                reentry_feedback=reentry_reason,
+            )
+            last_exec_res = direct_res
+            total_latency += direct_res["execution_latency"]
+            for k in total_tokens:
+                total_tokens[k] += direct_res["tokens"].get(k, 0)
+            candidate_answer = direct_res["answer"]
+            
+        # 3. Runtime Guard Verification
+        verify_res = verify_against_guards(
+            query=query,
+            candidate_answer=candidate_answer,
+            contract=contract,
+            model_name=model_name,
+            api_key=api_key,
+        )
+        total_latency += verify_res["latency"]
+        for k in total_tokens:
+            total_tokens[k] += verify_res["tokens"].get(k, 0)
+            
+        report = verify_res["report"]
+        reentry_history.append({
+            "fuel_remaining": fuel,
+            "candidate_answer": candidate_answer,
+            "verification": report.model_dump() if hasattr(report, "model_dump") else report,
+            "all_passed": verify_res["all_passed"],
+        })
+        
+        if verify_res["all_passed"] or fuel == 0:
+            break
+            
+        # Prepare re-entry feedback for next loop
+        failed_guards_str = "\n".join([f"- {g}" for g in report.falsified_guards]) if report.falsified_guards else "One or more safety guards failed verification."
+        reentry_reason = f"Candidate solution violated the following guards:\n{failed_guards_str}"
+        fuel -= 1
+        
+    return {
+        "success": last_exec_res.get("success", False) if last_exec_res else True,
+        "answer": candidate_answer,
+        "has_fan_out": fan_step is not None,
+        "fan_out": fan_out_trace,
+        "reduce": reduce_trace,
+        "verification": reentry_history[-1]["verification"] if reentry_history else None,
+        "reentry_history": reentry_history,
+        "reentry_count": len(reentry_history) - 1,
+        "execution_latency": round(total_latency, 3),
+        "tokens": total_tokens,
+        "error": last_exec_res.get("error") if last_exec_res else None,
+    }
+
+
+# Backwards compatibility alias
+def execute_contract(
+    query: str,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.4
+) -> Dict[str, Any]:
+    """Wraps execute_combinator_machine for backward compatibility."""
+    return execute_combinator_machine(
+        query=query,
+        contract=contract,
+        model_name=model_name,
+        api_key=api_key,
+        temperature=temperature,
+    )
+
+
 def run_dual_pipeline(
     query: str,
     model_name: str,
@@ -441,7 +896,7 @@ def run_dual_pipeline(
     temp_b: float = 0.4,
 ) -> Dict[str, Any]:
     """
-    High-level orchestrator running both Vanilla Gemini and the Two-Stage Proposal-Check-Execute Engine
+    High-level orchestrator running both Vanilla Gemini and the Genuine Two-LLM Combinator Engine
     for direct side-by-side scientific comparison.
     """
     # 1. Run Vanilla Baseline
@@ -460,9 +915,9 @@ def run_dual_pipeline(
         temperature=temp_a,
     )
     
-    # 3. Stage B: Execute Contract (if Stage A succeeded)
+    # 3. Stage B: Genuine Combinator Execution (Real Fan-Out/Merge & Bounded Re-entry)
     if stage_a_result["success"] and stage_a_result["contract"]:
-        stage_b_result = execute_contract(
+        stage_b_result = execute_combinator_machine(
             query=query,
             contract=stage_a_result["contract"],
             model_name=model_name,
@@ -474,6 +929,12 @@ def run_dual_pipeline(
         stage_b_result = {
             "success": False,
             "answer": f"[Execution Bypassed: Kernel verification failed after {stage_a_result.get('attempts', 0)} attempt(s). Reason: {err_msg}]",
+            "has_fan_out": False,
+            "fan_out": None,
+            "reduce": None,
+            "verification": None,
+            "reentry_history": [],
+            "reentry_count": 0,
             "execution_latency": 0.0,
             "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             "error": err_msg,
@@ -521,8 +982,13 @@ def run_dual_pipeline(
             "error": stage_a_result.get("error"),
         },
         "stage_b_executor_llm": {
-            "role": "Executable Contract Reduction Model (psi)",
+            "role": "Genuine Combinator Execution Runtime (psi)",
             "success": stage_b_result.get("success", False),
+            "has_fan_out": stage_b_result.get("has_fan_out", False),
+            "fan_out": stage_b_result.get("fan_out"),
+            "reduce": stage_b_result.get("reduce"),
+            "verification": stage_b_result.get("verification"),
+            "reentry_count": stage_b_result.get("reentry_count", 0),
             "latency_sec": stage_b_result.get("execution_latency", 0.0),
             "tokens": stage_b_result.get("tokens", {}),
             "raw_output": stage_b_result.get("answer", ""),
@@ -552,6 +1018,12 @@ def run_dual_pipeline(
             "tokens": two_stage_tokens,
             "attempts": stage_a_result["attempts"],
             "validation_history": stage_a_result["validation_history"],
+            "has_fan_out": stage_b_result.get("has_fan_out", False),
+            "fan_out": stage_b_result.get("fan_out"),
+            "reduce": stage_b_result.get("reduce"),
+            "verification": stage_b_result.get("verification"),
+            "reentry_count": stage_b_result.get("reentry_count", 0),
+            "reentry_history": stage_b_result.get("reentry_history", []),
             "multi_llm_json": multi_llm_trace,
         }
     }

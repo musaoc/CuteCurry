@@ -5,7 +5,7 @@ Defines strict schema contracts for the Category-Theoretic proposal-check-execut
 two-stage reasoning pipeline inspired by David Budden's architecture.
 """
 
-from typing import List, Literal
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -17,6 +17,20 @@ class Goal(BaseModel):
     success: str = Field(
         description="What the answer must establish (the acceptance criterion or loss function)."
     )
+
+
+class GuardCheckResult(BaseModel):
+    """Result of evaluating a single guard/invariant against a candidate answer."""
+    guard: str = Field(description="The guard or invariant test that was evaluated.")
+    passed: bool = Field(description="True if the candidate answer satisfies this guard, False otherwise.")
+    reason: str = Field(description="Mathematical or logical rationale for the pass/fail verdict.")
+
+
+class VerificationReport(BaseModel):
+    """Aggregated verification report evaluating all contract guards against an answer."""
+    all_passed: bool = Field(description="True if ALL guards passed, False if any guard was violated.")
+    results: List[GuardCheckResult] = Field(description="Individual evaluations for each guard.")
+    falsified_guards: List[str] = Field(default_factory=list, description="List of descriptions of failed guards.")
 
 
 class Step(BaseModel):
@@ -33,6 +47,10 @@ class Step(BaseModel):
     )
     action: str = Field(
         description="Action description. DO NOT calculate or state candidate answers."
+    )
+    branches: Optional[List[str]] = Field(
+        default=None,
+        description="If op is FAN: 2-3 distinct, mutually exclusive hypotheses or sub-cases to evaluate concurrently in isolated worker calls."
     )
 
 
