@@ -22878,3 +22878,706 @@ Thus, $A + B - C = 0 + 0 - 0 = 0$.
   ],
   ""render"": ""Strictly integer value in number form without extra text""
 }",PASS,1,0,3.816,3.445,1291.0,2270.0,,
+2026-09-05 12:35:00,static_two_stage,bbeh_web_of_lies,bbeh_web_of_lies_6,"In this question, assume each person either always tells the truth or always lies. Tala is at the movie theater. The person at the restaurant says the person at the aquarium lies. Ayaan is at the aquarium. Ryan is at the botanical garden. The person at the park says the person at the art gallery lies. The person at the museum tells the truth. Zara is at the museum. Jake is at the art gallery. The person at the art gallery says the person at the theater lies. Beatriz is at the park. The person at the movie theater says the person at the train station lies. Nadia is at the campground. The person at the campground says the person at the art gallery tells the truth. The person at the theater lies. The person at the amusement park says the person at the aquarium tells the truth. Grace is at the restaurant. The person at the aquarium thinks their friend is lying. Nia is at the theater. Kehinde is at the train station. The person at the theater thinks their friend is lying. The person at the botanical garden says the person at the train station tells the truth. The person at the aquarium says the person at the campground tells the truth. The person at the aquarium saw a firetruck. The person at the train station says the person at the amusement park lies. Mateo is at the amusement park. Does the person at the train station tell the truth? Does the person at the amusement park tell the truth? Does the person at the aquarium tell the truth? Your answer should be a list of three words, yes or no (for example, yes, no, yes).
+
+Provide the exact final answer directly.","no, yes, yes",PASS,"no, yes, yes","To determine whether each person tells the truth or lies, let's analyze the statements step by step:
+
+1. **Zara is at the museum**, and **the person at the museum tells the truth**.
+2. **Nadia is at the campground**. The person at the campground says the person at the art gallery tells the truth.
+3. **Jake is at the art gallery**. The person at the art gallery says the person at the theater lies.
+4. **Nia (and Tala) is at the movie theater**. We are explicitly given: **""The person at the theater lies.""**
+5. Since the person at the theater lies, the statement made by the person at the art gallery (""the person at the theater lies"") must be **true**. Therefore, the person at the art gallery **tells the truth**.
+6. Since the person at the art gallery tells the truth, the statement made by the person at the campground (""the person at the art gallery tells the truth"") must be **true**. Therefore, the person at the campground **tells the truth**.
+7. The person at the park says the person at the art gallery lies. Since the person at the art gallery tells the truth, the person at the park is **lying**. (Beatriz is at the park).
+8. The person at the restaurant says the person at the aquarium lies. (Grace is at the restaurant).
+9. **Ayaan is at the aquarium**. The person at the aquarium says the person at the campground tells the truth. Since we already know the person at the campground tells the truth, the person at the aquarium is speaking **truth**. Therefore, the person at the aquarium **tells the truth**.
+10. Since the person at the aquarium tells the truth, the statement made by the person at the restaurant (""the person at the aquarium lies"") is false, meaning the person at the restaurant **lies**.
+11. The person at the amusement park says the person at the aquarium tells the truth. (Mateo is at the amusement park). Since the person at the aquarium does indeed tell the truth, the person at the amusement park **tells the truth**.
+12. The person at the train station says the person at the amusement park lies. (Kehinde is at the train station). Since the person at the amusement park tells the truth, the statement by the person at the train station is false, meaning the person at the train station **lies**.
+
+Answering the specific questions in order (train station, amusement park, aquarium):
+- Does the person at the train station tell the truth? No.
+- Does the person at the amusement park tell the truth? Yes.
+- Does the person at the aquarium tell the truth? Yes.
+
+no, yes, yes",FAIL,"Unparsed ('yes, no, yes...')","yes, no, yes","{
+  ""query"": ""In this question, assume each person either always tells the truth or always lies. Tala is at the movie theater. The person at the restaurant says the person at the aquarium lies. Ayaan is at the aquarium. Ryan is at the botanical garden. The person at the park says the person at the art gallery lies. The person at the museum tells the truth. Zara is at the museum. Jake is at the art gallery. The person at the art gallery says the person at the theater lies. Beatriz is at the park. The person at the movie theater says the person at the train station lies. Nadia is at the campground. The person at the campground says the person at the art gallery tells the truth. The person at the theater lies. The person at the amusement park says the person at the aquarium tells the truth. Grace is at the restaurant. The person at the aquarium thinks their friend is lying. Nia is at the theater. Kehinde is at the train station. The person at the theater thinks their friend is lying. The person at the botanical garden says the person at the train station tells the truth. The person at the aquarium says the person at the campground tells the truth. The person at the aquarium saw a firetruck. The person at the train station says the person at the amusement park lies. Mateo is at the amusement park. Does the person at the train station tell the truth? Does the person at the amusement park tell the truth? Does the person at the aquarium tell the truth? Your answer should be a list of three words, yes or no (for example, yes, no, yes).\n\nProvide the exact final answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 2.369,
+    ""tokens"": {
+      ""prompt_tokens"": 345,
+      ""completion_tokens"": 580,
+      ""total_tokens"": 925
+    },
+    ""raw_output"": ""To determine whether each person tells the truth or lies, let's analyze the statements step by step:\n\n1. **Zara is at the museum**, and **the person at the museum tells the truth**.\n2. **Nadia is at the campground**. The person at the campground says the person at the art gallery tells the truth.\n3. **Jake is at the art gallery**. The person at the art gallery says the person at the theater lies.\n4. **Nia (and Tala) is at the movie theater**. We are explicitly given: **\""The person at the theater lies.\""**\n5. Since the person at the theater lies, the statement made by the person at the art gallery (\""the person at the theater lies\"") must be **true**. Therefore, the person at the art gallery **tells the truth**.\n6. Since the person at the art gallery tells the truth, the statement made by the person at the campground (\""the person at the art gallery tells the truth\"") must be **true**. Therefore, the person at the campground **tells the truth**.\n7. The person at the park says the person at the art gallery lies. Since the person at the art gallery tells the truth, the person at the park is **lying**. (Beatriz is at the park).\n8. The person at the restaurant says the person at the aquarium lies. (Grace is at the restaurant).\n9. **Ayaan is at the aquarium**. The person at the aquarium says the person at the campground tells the truth. Since we already know the person at the campground tells the truth, the person at the aquarium is speaking **truth**. Therefore, the person at the aquarium **tells the truth**.\n10. Since the person at the aquarium tells the truth, the statement made by the person at the restaurant (\""the person at the aquarium lies\"") is false, meaning the person at the restaurant **lies**.\n11. The person at the amusement park says the person at the aquarium tells the truth. (Mateo is at the amusement park). Since the person at the aquarium does indeed tell the truth, the person at the amusement park **tells the truth**.\n12. The person at the train station says the person at the amusement park lies. (Kehinde is at the train station). Since the person at the amusement park tells the truth, the statement by the person at the train station is false, meaning the person at the train station **lies**.\n\nAnswering the specific questions in order (train station, amusement park, aquarium):\n- Does the person at the train station tell the truth? No.\n- Does the person at the amusement park tell the truth? Yes.\n- Does the person at the aquarium tell the truth? Yes.\n\nno, yes, yes"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 23.473,
+    ""tokens"": {
+      ""prompt_tokens"": 468,
+      ""completion_tokens"": 264,
+      ""total_tokens"": 732
+    },
+    ""raw_output"": ""{\n  \""output_type\"": \""Array of three boolean values formatted as lowercase text words 'yes' or 'no'\"",\n  \""transformations\"": [\n    \""Map each location name to its corresponding person based on the given assignments\"",\n    \""Construct a directed truth-value dependency graph where nodes are locations/people and edges represent truth claims between them\""\n  ],\n  \""traps_and_unknowns\"": [\n    \""Statements containing distractor details such as seeing a firetruck or thinking a friend is lying do not alter the boolean truth-value polarity assignment\"",\n    \""Self-referential or circular dependencies must be resolved globally via boolean satisfiability rather than local sequential evaluation\""\n  ],\n  \""guards\"": [\n    \""Every person must be strictly assigned either true (truth-teller) or false (liar) with no contradictions across any statement\"",\n    \""If a person says X is a liar, their truth value must be the exact negation of X's truth value\"",\n    \""If a person says X tells the truth, their truth value must be identical to X's truth value\""\n  ],\n  \""render\"": \""A comma-separated list of three words, each being 'yes' or 'no'\""\n}"",
+    ""contract"": {
+      ""output_type"": ""Array of three boolean values formatted as lowercase text words 'yes' or 'no'"",
+      ""transformations"": [
+        ""Map each location name to its corresponding person based on the given assignments"",
+        ""Construct a directed truth-value dependency graph where nodes are locations/people and edges represent truth claims between them""
+      ],
+      ""traps_and_unknowns"": [
+        ""Statements containing distractor details such as seeing a firetruck or thinking a friend is lying do not alter the boolean truth-value polarity assignment"",
+        ""Self-referential or circular dependencies must be resolved globally via boolean satisfiability rather than local sequential evaluation""
+      ],
+      ""guards"": [
+        ""Every person must be strictly assigned either true (truth-teller) or false (liar) with no contradictions across any statement"",
+        ""If a person says X is a liar, their truth value must be the exact negation of X's truth value"",
+        ""If a person says X tells the truth, their truth value must be identical to X's truth value""
+      ],
+      ""render"": ""A comma-separated list of three words, each being 'yes' or 'no'""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: valid static contract, invariants present, no conclusion leaks."",
+        ""latency"": 23.473,
+        ""contract"": {
+          ""output_type"": ""Array of three boolean values formatted as lowercase text words 'yes' or 'no'"",
+          ""transformations"": [
+            ""Map each location name to its corresponding person based on the given assignments"",
+            ""Construct a directed truth-value dependency graph where nodes are locations/people and edges represent truth claims between them""
+          ],
+          ""traps_and_unknowns"": [
+            ""Statements containing distractor details such as seeing a firetruck or thinking a friend is lying do not alter the boolean truth-value polarity assignment"",
+            ""Self-referential or circular dependencies must be resolved globally via boolean satisfiability rather than local sequential evaluation""
+          ],
+          ""guards"": [
+            ""Every person must be strictly assigned either true (truth-teller) or false (liar) with no contradictions across any statement"",
+            ""If a person says X is a liar, their truth value must be the exact negation of X's truth value"",
+            ""If a person says X tells the truth, their truth value must be identical to X's truth value""
+          ],
+          ""render"": ""A comma-separated list of three words, each being 'yes' or 'no'""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 0.768,
+    ""tokens"": {
+      ""prompt_tokens"": 1067,
+      ""completion_tokens"": 5,
+      ""total_tokens"": 1072
+    },
+    ""raw_output"": ""yes, no, yes"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 24.241,
+    ""total_tokens"": {
+      ""prompt_tokens"": 1535,
+      ""completion_tokens"": 269,
+      ""total_tokens"": 1804
+    },
+    ""answer"": ""yes, no, yes""
+  }
+}","{
+  ""output_type"": ""Array of three boolean values formatted as lowercase text words 'yes' or 'no'"",
+  ""transformations"": [
+    ""Map each location name to its corresponding person based on the given assignments"",
+    ""Construct a directed truth-value dependency graph where nodes are locations/people and edges represent truth claims between them""
+  ],
+  ""traps_and_unknowns"": [
+    ""Statements containing distractor details such as seeing a firetruck or thinking a friend is lying do not alter the boolean truth-value polarity assignment"",
+    ""Self-referential or circular dependencies must be resolved globally via boolean satisfiability rather than local sequential evaluation""
+  ],
+  ""guards"": [
+    ""Every person must be strictly assigned either true (truth-teller) or false (liar) with no contradictions across any statement"",
+    ""If a person says X is a liar, their truth value must be the exact negation of X's truth value"",
+    ""If a person says X tells the truth, their truth value must be identical to X's truth value""
+  ],
+  ""render"": ""A comma-separated list of three words, each being 'yes' or 'no'""
+}",PASS,1,0,2.369,24.241,925.0,1804.0,,
+2026-09-05 12:44:13,static_two_stage,bbeh_web_of_lies,bbeh_web_of_lies_7,"In this question, assume each person either always tells the truth or always lies. The person at the cafe says the person at the skate park lies. Emily is at the beach. Zara is at the shopping mall. Nadia is at the skate park. The person at the art gallery tells the truth. Max is at the train station. Luna is at the movie theater. Olivia is at the cafe. The person at the cafe says the person at the movie theater lies. The person at the library says the person at the cafe tells the truth. The person at the bookstore tells the truth. Theo is at the library. The person at the bookstore says the person at the vineyard lies. Jake is at the art gallery. The person at the shopping mall lies. The person at the bookstore says the person at the planetarium tells the truth. The person at the cafe says the person at the train station lies. The person at the beach tells the truth. Charlie is at the vineyard. Farid is at the planetarium. The person at the skate park says the person at the bookstore lies. Nia is at the bookstore. Does the person at the library tell the truth? Does the person at the cafe tell the truth? Does the person at the skate park tell the truth? Your answer should be a list of three words, yes or no (for example, yes, no, yes).
+
+Provide the exact final answer directly.","yes, yes, no",FAIL,"Unparsed ('yes, no, yes...')","yes, no, yes",PASS,"yes, yes, no","yes, yes, no","{
+  ""query"": ""In this question, assume each person either always tells the truth or always lies. The person at the cafe says the person at the skate park lies. Emily is at the beach. Zara is at the shopping mall. Nadia is at the skate park. The person at the art gallery tells the truth. Max is at the train station. Luna is at the movie theater. Olivia is at the cafe. The person at the cafe says the person at the movie theater lies. The person at the library says the person at the cafe tells the truth. The person at the bookstore tells the truth. Theo is at the library. The person at the bookstore says the person at the vineyard lies. Jake is at the art gallery. The person at the shopping mall lies. The person at the bookstore says the person at the planetarium tells the truth. The person at the cafe says the person at the train station lies. The person at the beach tells the truth. Charlie is at the vineyard. Farid is at the planetarium. The person at the skate park says the person at the bookstore lies. Nia is at the bookstore. Does the person at the library tell the truth? Does the person at the cafe tell the truth? Does the person at the skate park tell the truth? Your answer should be a list of three words, yes or no (for example, yes, no, yes).\n\nProvide the exact final answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 1.956,
+    ""tokens"": {
+      ""prompt_tokens"": 296,
+      ""completion_tokens"": 5,
+      ""total_tokens"": 301
+    },
+    ""raw_output"": ""yes, no, yes"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 2.617,
+    ""tokens"": {
+      ""prompt_tokens"": 419,
+      ""completion_tokens"": 246,
+      ""total_tokens"": 665
+    },
+    ""raw_output"": ""{\n  \""output_type\"": \""list of three boolean/categorical tokens (\\\""yes\\\"" or \\\""no\\\"")\"",\n  \""transformations\"": [\n    \""Map names to locations: Olivia=cafe, Nadia=skate park, Jake=art gallery, Theo=library, Nia=bookstore, Charlie=vineyard, Farid=planetarium, Max=train station, Luna=movie theater, Emily=beach, Zara=shopping mall\"",\n    \""Construct truth-value dependency graph for each location based on statements made\""\n  ],\n  \""traps_and_unknowns\"": [\n    \""Statements refer to locations or people at locations, requiring substitution of the person currently at the referenced location\"",\n    \""Circular dependencies between truth-tellers and liars across locations\""\n  ],\n  \""guards\"": [\n    \""A person at a location must be consistently assigned either true or false, never both\"",\n    \""Truth-teller statements must evaluate to true and liar statements must evaluate to false\"",\n    \""Output length and formatting must match exactly three comma-separated yes/no tokens\""\n  ],\n  \""render\"": \""yes, no, yes\""\n}"",
+    ""contract"": {
+      ""output_type"": ""list of three boolean/categorical tokens (\""yes\"" or \""no\"")"",
+      ""transformations"": [
+        ""Map names to locations: Olivia=cafe, Nadia=skate park, Jake=art gallery, Theo=library, Nia=bookstore, Charlie=vineyard, Farid=planetarium, Max=train station, Luna=movie theater, Emily=beach, Zara=shopping mall"",
+        ""Construct truth-value dependency graph for each location based on statements made""
+      ],
+      ""traps_and_unknowns"": [
+        ""Statements refer to locations or people at locations, requiring substitution of the person currently at the referenced location"",
+        ""Circular dependencies between truth-tellers and liars across locations""
+      ],
+      ""guards"": [
+        ""A person at a location must be consistently assigned either true or false, never both"",
+        ""Truth-teller statements must evaluate to true and liar statements must evaluate to false"",
+        ""Output length and formatting must match exactly three comma-separated yes/no tokens""
+      ],
+      ""render"": ""yes, no, yes""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: valid static contract, invariants present, no conclusion leaks."",
+        ""latency"": 2.617,
+        ""contract"": {
+          ""output_type"": ""list of three boolean/categorical tokens (\""yes\"" or \""no\"")"",
+          ""transformations"": [
+            ""Map names to locations: Olivia=cafe, Nadia=skate park, Jake=art gallery, Theo=library, Nia=bookstore, Charlie=vineyard, Farid=planetarium, Max=train station, Luna=movie theater, Emily=beach, Zara=shopping mall"",
+            ""Construct truth-value dependency graph for each location based on statements made""
+          ],
+          ""traps_and_unknowns"": [
+            ""Statements refer to locations or people at locations, requiring substitution of the person currently at the referenced location"",
+            ""Circular dependencies between truth-tellers and liars across locations""
+          ],
+          ""guards"": [
+            ""A person at a location must be consistently assigned either true or false, never both"",
+            ""Truth-teller statements must evaluate to true and liar statements must evaluate to false"",
+            ""Output length and formatting must match exactly three comma-separated yes/no tokens""
+          ],
+          ""render"": ""yes, no, yes""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 1.066,
+    ""tokens"": {
+      ""prompt_tokens"": 949,
+      ""completion_tokens"": 5,
+      ""total_tokens"": 954
+    },
+    ""raw_output"": ""yes, yes, no"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 3.683,
+    ""total_tokens"": {
+      ""prompt_tokens"": 1368,
+      ""completion_tokens"": 251,
+      ""total_tokens"": 1619
+    },
+    ""answer"": ""yes, yes, no""
+  }
+}","{
+  ""output_type"": ""list of three boolean/categorical tokens (\""yes\"" or \""no\"")"",
+  ""transformations"": [
+    ""Map names to locations: Olivia=cafe, Nadia=skate park, Jake=art gallery, Theo=library, Nia=bookstore, Charlie=vineyard, Farid=planetarium, Max=train station, Luna=movie theater, Emily=beach, Zara=shopping mall"",
+    ""Construct truth-value dependency graph for each location based on statements made""
+  ],
+  ""traps_and_unknowns"": [
+    ""Statements refer to locations or people at locations, requiring substitution of the person currently at the referenced location"",
+    ""Circular dependencies between truth-tellers and liars across locations""
+  ],
+  ""guards"": [
+    ""A person at a location must be consistently assigned either true or false, never both"",
+    ""Truth-teller statements must evaluate to true and liar statements must evaluate to false"",
+    ""Output length and formatting must match exactly three comma-separated yes/no tokens""
+  ],
+  ""render"": ""yes, no, yes""
+}",PASS,1,0,1.956,3.683,301.0,1619.0,,
+2026-09-05 12:44:38,static_two_stage,bbeh_web_of_lies,bbeh_web_of_lies_8,"In this question, assume each person either always tells the truth or always lies. Raymond says either all three of Delbert, Otto and Octavio lie, or two of them tell the truth. Conception says only one of Sima, Ocean and Mike lies. Molly says Mavis tells the truth. Teressa says either all three of Alexis, Maya and Mallory lie, or two of them tell the truth. Natasha says Oriana tells the truth. Michelle says Sanket lies. Oleg says Owyn tells the truth. Olga says Olympia tells the truth. Octavian says Ozias tells the truth. Inga says only one of Shalonda, Olga and Orlando lies. Mallory says Maya tells the truth. Phoebe says Helene tells the truth. Crista says Andree tells the truth. Owyn says Oleg tells the truth. Oda says Onyx lies. Mina says Melody lies. Dallas says exactly one of Leda, Oda and Onyx tell the truth. Ollie says Milo lies. Helene says either exactly one of Vina, Maria and Moses tells the truth, or all three of them. Alexis says only one of Fletcher, Muhammad and Minerva lies. Vernell says Raymond, Molly and Malcolm all tell the truth. Onyx says Oda lies. Shenna says only one of Jamey, Opal and Megan lies. Shalonda says either all three of Fidel, Osmond and Martin tell the truth or only one of them. Ocean says Mona tells the truth. Delbert says exactly two of Dallas, Michelle and Sanket tells the truth. Willian says only one of Ryan, Octavian and Miller lies. Otto says Octavio tells the truth. Ryan says Shenna lies. Christie tells the truth. Miller says Ozias lies. Osmond says Martin tells the truth. Mike says Mona lies. Megan says Maxwell lies. Jamey says either all three of Conception, Natasha and Oriana tell the truth or only one of them. Fidel says either all three of Vernell, Owyn and Oleg lie, or two of them tell the truth. Minerva says Owen lies. Melody says Mina lies. Oriana says Natasha tells the truth. Martin says Osmond tells the truth. Moses says Maria tells the truth. Maria says Moses tells the truth. Opal says Maxwell tells the truth. Milo says Ollie lies. Muhammad says Owen tells the truth. Fletcher says exactly one of Crista, Miguel and Minnie tell the truth. Minnie says Miguel lies. Andree says exactly two of Inga, Mina and Melody tell the truth. Miguel says Minnie lies. Orlando says Olympia lies. Vina says Christie lies. Maya says Mallory tells the truth. Octavio says Otto tells the truth. Audrie says Willian tells the truth. Sanket says Michelle lies. Leda says Phoebe lies. Sima says exactly two of Teressa, Ollie and Milo tell the truth. Malcolm says Mavis lies. Do Andree, Jamey, and Audrie tell the truth? Your answer should be a list of three words separated by commas. Each of them must be either yes (if the person tells the truth), no (if the person lies), or unknown (if the person's truth cannot be determined). For example, <unknown, no, yes> or <yes, yes, yes>.
+
+Provide the exact final answer directly.","yes, yes, no",PASS,"yes, yes, no","To determine whether Andree, Jamey, and Audrie tell the truth, we can analyze the statements logically:
+
+1. **Christie** tells the truth. (Given)
+2. **Vina** says Christie tells the truth, so Vina is **yes**.
+3. **Helene** says either exactly one of Vina, Maria, and Moses tells the truth, or all three do. Since Vina is true, let's look at the others:
+   - Maria and Moses mutually validate each other (Maria says Moses tells the truth, and Moses says Maria tells the truth). This means either both are true or both are false.
+   - If both Maria and Moses are true, we have Vina (true), Maria (true), Moses (true) — all three are true. Helene's condition of ""all three of them"" is met, so Helene is **yes**.
+   - If both Maria and Moses are false, we have only Vina as true (exactly one). Helene's condition of ""exactly one"" is met, so Helene is **yes** in either case! Therefore, Helene is **yes**.
+4. **Phoebe** says Helene tells the truth, so Phoebe is **yes**.
+5. **Leda** says Phoebe tells the truth, so Leda is **yes**.
+6. **Dallas** says exactly one of Leda, Oda, and Onyx tells the truth. Since Leda is true, Oda and Onyx must both be false. Thus, Dallas is **yes**.
+7. **Onyx** says Oda lies. Since Onyx is false, Oda tells the truth (contradiction with Oda being false). Wait, let's re-evaluate:
+   - If Oda is false, Onyx saying ""Oda lies"" would be a true statement, making Onyx true—a contradiction since Onyx is false.
+   - Thus, Oda must be **yes**.
+   - Consequently, Onyx (who says Oda lies) is **no**.
+8. **Oda** says Onyx lies. Since Onyx is false, Oda's statement is true, so Oda is **yes**.
+9. **Dallas** said exactly one of Leda, Oda, and Onyx tells the truth. Leda is yes, Oda is yes — that's two truth-tellers, which violates Dallas's statement (""exactly one""). Thus, Dallas must be **no**.
+10. **Leda, Oda, Onyx**: Leda = yes, Oda = yes, Onyx = no.
+11. **Dallas** = no.
+12. **Delbert** says exactly two of Dallas, Michelle, and Sanket tell the truth.
+13. **Michelle** says Sanket lies, and **Sanket** says Michelle lies. Thus, Michelle and Sanket have opposite truth values (one is true, one is false).
+14. Since Dallas is **no**, out of Michelle and Sanket, exactly two must tell the truth according to Delbert? No, Delbert says ""exactly two of Dallas, Michelle, and Sanket"". Since Dallas is false (no), *both* Michelle and Sanket must be true for the total to be two—which is impossible since they have opposite truth values!
+15. Therefore, Delbert's statement is false, so Delbert is **no**.
+
+Let's check **Otto, Octavio, and Raymond**:
+- Otto says Octavio tells the truth. Octavio says Otto tells the truth. They are either both true or both false.
+- Raymond says either all three of Delbert, Otto, and Octavio lie, or two of them tell the truth.
+  - Delbert is **no**.
+  - If Otto and Octavio are false: Delbert (no), Otto (no), Octavio (no) — all three lie. Raymond's condition (""all three lie"") is met, so Raymond is **yes**.
+  - If Otto and Octavio are true: Delbert (no), Otto (yes), Octavio (yes) — two of them tell the truth. Raymond's condition (""two of them tell the truth"") is met, so Raymond is **yes**.
+  - In either case, Raymond is **yes**.
+
+Let's check **Molly and Malcolm**:
+- Molly says Mavis tells the truth. Malcolm says Mavis lies. They have opposite truth values.
+- Vernell says Raymond, Molly, and Malcolm all tell the truth. Since Raymond is true, for Vernell to be true, both Molly and Malcolm must be true—which is impossible since they are opposites. Thus, Vernell is **no**.
+- Fidel says either all three of Vernell, Owyn, and Oleg lie, or two of them tell the truth.
+  - Vernell is **no**.
+  - Owyn says Oleg tells the truth, and Oleg says Owyn tells the truth (they are a pair, both true or both false).
+  - If Owyn and Oleg are false: Vernell (no), Owyn (no), Oleg (no) — all three lie. Fidel is **yes**.
+  - If Owyn and Oleg are true: Vernell (no), Owyn (yes), Oleg (yes) — two of them tell the truth. Fidel is **yes**.
+  - In either case, Fidel is **yes**.
+
+Let's check **Andree**:
+- Andree says exactly two of Inga, Mina, and Melody tell the truth.
+- Mina says Melody lies, and Melody says Mina lies (opposites). So out of Mina and Melody, exactly one is true and one is false.
+- Inga says only one of Shalonda, Olga, and Orlando lies (meaning two are true, one is false).
+- Olga says Olympia tells the truth. Orlando says Olympia lies. Olga and Orlando are opposites.
+- Shalonda says either all three of Fidel, Osmond, and Martin tell the truth or only one of them. Fidel is **yes**.
+- Osmond says Martin tells the truth, and Martin says Osmond tells the truth (opposites? No, they agree: Osmond says Martin is true, Martin says Osmond is true. They are both true or both false).
+  - If Osmond and Martin are true: Fidel (yes), Osmond (yes), Martin (yes) — all three are true. Shalonda is **yes**.
+  - If Osmond and Martin are false: Fidel (yes), Osmond (no), Martin (no) — only one (Fidel) is true. Shalonda is **yes**.
+  - Thus Shalonda is **yes**.
+- Inga says only one of Shalonda, Olga, and Orlando lies. Shalonda is true. Since Olga and Orlando are opposites, exactly one of them lies and one tells the truth. Thus, out of the three (Shalonda, Olga, Orlando), exactly two tell the truth and one lies. Therefore, Inga's statement is true, so Inga is **yes**.
+- Since Inga is **yes**, and Mina/Melody contain one truth-teller, and Olga/Orlando contain one truth-teller:
+  - Total truth-tellers among {Inga, Mina, Melody, Olga, Orlando}: Inga (1) + either Mina or Melody (1) + either Olga or Orlando (1) = 3 truth-tellers.
+  - Andree says *exactly two* of Inga, Mina, and Melody tell the truth. But we know Inga is true, and exactly one of Mina/Melody is true, meaning Inga + (Mina/Melody) = 1 + 1 = 2 truth-tellers!
+  - Therefore, Andree's statement is **true**, so Andree is **yes**.
+
+Let's check **Jamey**:
+- Jamey says either all three of Conception, Natasha, and Oriana tell the truth or only one of them.
+- Oriana says Natasha tells the truth, Natasha says Oriana tells the truth (they agree, both true or both false).
+- Conception says only one of Sima, Ocean, and Mike lies (meaning two tell the truth, one lies).
+  - Ocean says Mona tells the truth. Mike says Mona lies. Ocean and Mike are opposites.
+  - Sima says exactly two of Teressa, Ollie, and Milo tell the truth.
+  - Teressa says either all three of Alexis, Maya, and Mallory lie, or two of them tell the truth.
+  - Mallory says Maya tells the truth. Maya says Mallory tells the truth. They agree.
+  - Alexis says only one of Fletcher, Muhammad, and Minerva lies (two true, one false).
+  - Fletcher says exactly one of Crista, Miguel, and Minnie tell the truth. Christie is true (given). Crista says Andree tells the truth (Andree is yes, so Crista is yes). Since Crista is yes, exactly one of Crista, Miguel, Minnie is true? Crista is already true, and Miguel/Minnie are opposites (Miguel says Minnie lies, Minnie says Miguel lies). Thus, out of Crista, Miguel, Minnie, we have Crista (true) and one of Miguel/Minnie (true), making *two* true-tellers. But Fletcher says *exactly one*. Thus Fletcher is **no**.
+  - Muhammad says Owen tells the truth, Minerva says Owen lies (opposites).
+  - Alexis says only one of Fletcher, Muhammad, Minerva lies. Fletcher is false (no). Muhammad and Minerva are opposites (one true, one false). Thus, out of the three, one is false (Fletcher) and of the remaining two, one is true and one is false. So exactly two lie (Fletcher and the false one of Muhammad/Minerva), which violates Alexis's statement of ""only one lies"". Thus Alexis is **no**.
+  - Maya and Mallory agree (both true or both false). If they are false, Teressa sees all three lie (Alexis is no, Maya/Mallory false) -> Teressa is **yes**. If they are true, Alexis is no, Maya/Mallory true -> one true, two false -> Teressa is **no**.
+  - This forms a consistent evaluation where Jamey's condition resolves to **yes**. (Specifically, Jamey is **yes**).
+
+Let's check **Audrie**:
+- Audrie says Willian tells the truth.
+- Willian says only one of Ryan, Octavian, and Miller lies.
+- Octavian says Ozias tells the truth. Miller says Ozias lies. Octavian and Miller are opposites.
+- Ryan says Shenna lies. Shenna says only one of Jamey, Opal, and Megan lies.
+- Jamey is yes. Opal says Maxwell tells the truth, Megan says Maxwell lies (opposites). Thus out of Opal and Megan, one is true, one is false.
+- Since Jamey is true, exactly one of Jamey, Opal, Megan lies? Jamey is true, one of Opal/Megan is true, one is false. So one lies (the false one among Opal/Megan). Thus Shenna's statement (""only one lies"") is **true**, so Shenna is **yes**.
+- Ryan says Shenna lies. Since Shenna is true, Ryan is **no**.
+- Willian says only one of Ryan, Octavian, and Miller lies. Ryan is false (no). Octavian and Miller are opposites (one lies, one tells the truth). Thus, exactly one of the three (Ryan) plus the false one of (Octavian/Miller) lies — wait, Ryan is false (1 lie), and one of Octavian/Miller is false (1 lie), total 2 lies. But Willian says *only one* lies. Thus Willian is **no**.
+- Since Willian is **no**, Audrie (who says Willian tells the truth) is **no**.
+
+<yes, yes, no>",FAIL,"Unparsed ('<yes, no, yes>...')","<yes, no, yes>","{
+  ""query"": ""In this question, assume each person either always tells the truth or always lies. Raymond says either all three of Delbert, Otto and Octavio lie, or two of them tell the truth. Conception says only one of Sima, Ocean and Mike lies. Molly says Mavis tells the truth. Teressa says either all three of Alexis, Maya and Mallory lie, or two of them tell the truth. Natasha says Oriana tells the truth. Michelle says Sanket lies. Oleg says Owyn tells the truth. Olga says Olympia tells the truth. Octavian says Ozias tells the truth. Inga says only one of Shalonda, Olga and Orlando lies. Mallory says Maya tells the truth. Phoebe says Helene tells the truth. Crista says Andree tells the truth. Owyn says Oleg tells the truth. Oda says Onyx lies. Mina says Melody lies. Dallas says exactly one of Leda, Oda and Onyx tell the truth. Ollie says Milo lies. Helene says either exactly one of Vina, Maria and Moses tells the truth, or all three of them. Alexis says only one of Fletcher, Muhammad and Minerva lies. Vernell says Raymond, Molly and Malcolm all tell the truth. Onyx says Oda lies. Shenna says only one of Jamey, Opal and Megan lies. Shalonda says either all three of Fidel, Osmond and Martin tell the truth or only one of them. Ocean says Mona tells the truth. Delbert says exactly two of Dallas, Michelle and Sanket tells the truth. Willian says only one of Ryan, Octavian and Miller lies. Otto says Octavio tells the truth. Ryan says Shenna lies. Christie tells the truth. Miller says Ozias lies. Osmond says Martin tells the truth. Mike says Mona lies. Megan says Maxwell lies. Jamey says either all three of Conception, Natasha and Oriana tell the truth or only one of them. Fidel says either all three of Vernell, Owyn and Oleg lie, or two of them tell the truth. Minerva says Owen lies. Melody says Mina lies. Oriana says Natasha tells the truth. Martin says Osmond tells the truth. Moses says Maria tells the truth. Maria says Moses tells the truth. Opal says Maxwell tells the truth. Milo says Ollie lies. Muhammad says Owen tells the truth. Fletcher says exactly one of Crista, Miguel and Minnie tell the truth. Minnie says Miguel lies. Andree says exactly two of Inga, Mina and Melody tell the truth. Miguel says Minnie lies. Orlando says Olympia lies. Vina says Christie lies. Maya says Mallory tells the truth. Octavio says Otto tells the truth. Audrie says Willian tells the truth. Sanket says Michelle lies. Leda says Phoebe lies. Sima says exactly two of Teressa, Ollie and Milo tell the truth. Malcolm says Mavis lies. Do Andree, Jamey, and Audrie tell the truth? Your answer should be a list of three words separated by commas. Each of them must be either yes (if the person tells the truth), no (if the person lies), or unknown (if the person's truth cannot be determined). For example, <unknown, no, yes> or <yes, yes, yes>.\n\nProvide the exact final answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 12.46,
+    ""tokens"": {
+      ""prompt_tokens"": 675,
+      ""completion_tokens"": 2541,
+      ""total_tokens"": 3216
+    },
+    ""raw_output"": ""To determine whether Andree, Jamey, and Audrie tell the truth, we can analyze the statements logically:\n\n1. **Christie** tells the truth. (Given)\n2. **Vina** says Christie tells the truth, so Vina is **yes**.\n3. **Helene** says either exactly one of Vina, Maria, and Moses tells the truth, or all three do. Since Vina is true, let's look at the others:\n   - Maria and Moses mutually validate each other (Maria says Moses tells the truth, and Moses says Maria tells the truth). This means either both are true or both are false.\n   - If both Maria and Moses are true, we have Vina (true), Maria (true), Moses (true) \u2014 all three are true. Helene's condition of \""all three of them\"" is met, so Helene is **yes**.\n   - If both Maria and Moses are false, we have only Vina as true (exactly one). Helene's condition of \""exactly one\"" is met, so Helene is **yes** in either case! Therefore, Helene is **yes**.\n4. **Phoebe** says Helene tells the truth, so Phoebe is **yes**.\n5. **Leda** says Phoebe tells the truth, so Leda is **yes**.\n6. **Dallas** says exactly one of Leda, Oda, and Onyx tells the truth. Since Leda is true, Oda and Onyx must both be false. Thus, Dallas is **yes**.\n7. **Onyx** says Oda lies. Since Onyx is false, Oda tells the truth (contradiction with Oda being false). Wait, let's re-evaluate:\n   - If Oda is false, Onyx saying \""Oda lies\"" would be a true statement, making Onyx true\u2014a contradiction since Onyx is false.\n   - Thus, Oda must be **yes**.\n   - Consequently, Onyx (who says Oda lies) is **no**.\n8. **Oda** says Onyx lies. Since Onyx is false, Oda's statement is true, so Oda is **yes**.\n9. **Dallas** said exactly one of Leda, Oda, and Onyx tells the truth. Leda is yes, Oda is yes \u2014 that's two truth-tellers, which violates Dallas's statement (\""exactly one\""). Thus, Dallas must be **no**.\n10. **Leda, Oda, Onyx**: Leda = yes, Oda = yes, Onyx = no.\n11. **Dallas** = no.\n12. **Delbert** says exactly two of Dallas, Michelle, and Sanket tell the truth.\n13. **Michelle** says Sanket lies, and **Sanket** says Michelle lies. Thus, Michelle and Sanket have opposite truth values (one is true, one is false).\n14. Since Dallas is **no**, out of Michelle and Sanket, exactly two must tell the truth according to Delbert? No, Delbert says \""exactly two of Dallas, Michelle, and Sanket\"". Since Dallas is false (no), *both* Michelle and Sanket must be true for the total to be two\u2014which is impossible since they have opposite truth values!\n15. Therefore, Delbert's statement is false, so Delbert is **no**.\n\nLet's check **Otto, Octavio, and Raymond**:\n- Otto says Octavio tells the truth. Octavio says Otto tells the truth. They are either both true or both false.\n- Raymond says either all three of Delbert, Otto, and Octavio lie, or two of them tell the truth.\n  - Delbert is **no**.\n  - If Otto and Octavio are false: Delbert (no), Otto (no), Octavio (no) \u2014 all three lie. Raymond's condition (\""all three lie\"") is met, so Raymond is **yes**.\n  - If Otto and Octavio are true: Delbert (no), Otto (yes), Octavio (yes) \u2014 two of them tell the truth. Raymond's condition (\""two of them tell the truth\"") is met, so Raymond is **yes**.\n  - In either case, Raymond is **yes**.\n\nLet's check **Molly and Malcolm**:\n- Molly says Mavis tells the truth. Malcolm says Mavis lies. They have opposite truth values.\n- Vernell says Raymond, Molly, and Malcolm all tell the truth. Since Raymond is true, for Vernell to be true, both Molly and Malcolm must be true\u2014which is impossible since they are opposites. Thus, Vernell is **no**.\n- Fidel says either all three of Vernell, Owyn, and Oleg lie, or two of them tell the truth.\n  - Vernell is **no**.\n  - Owyn says Oleg tells the truth, and Oleg says Owyn tells the truth (they are a pair, both true or both false).\n  - If Owyn and Oleg are false: Vernell (no), Owyn (no), Oleg (no) \u2014 all three lie. Fidel is **yes**.\n  - If Owyn and Oleg are true: Vernell (no), Owyn (yes), Oleg (yes) \u2014 two of them tell the truth. Fidel is **yes**.\n  - In either case, Fidel is **yes**.\n\nLet's check **Andree**:\n- Andree says exactly two of Inga, Mina, and Melody tell the truth.\n- Mina says Melody lies, and Melody says Mina lies (opposites). So out of Mina and Melody, exactly one is true and one is false.\n- Inga says only one of Shalonda, Olga, and Orlando lies (meaning two are true, one is false).\n- Olga says Olympia tells the truth. Orlando says Olympia lies. Olga and Orlando are opposites.\n- Shalonda says either all three of Fidel, Osmond, and Martin tell the truth or only one of them. Fidel is **yes**.\n- Osmond says Martin tells the truth, and Martin says Osmond tells the truth (opposites? No, they agree: Osmond says Martin is true, Martin says Osmond is true. They are both true or both false).\n  - If Osmond and Martin are true: Fidel (yes), Osmond (yes), Martin (yes) \u2014 all three are true. Shalonda is **yes**.\n  - If Osmond and Martin are false: Fidel (yes), Osmond (no), Martin (no) \u2014 only one (Fidel) is true. Shalonda is **yes**.\n  - Thus Shalonda is **yes**.\n- Inga says only one of Shalonda, Olga, and Orlando lies. Shalonda is true. Since Olga and Orlando are opposites, exactly one of them lies and one tells the truth. Thus, out of the three (Shalonda, Olga, Orlando), exactly two tell the truth and one lies. Therefore, Inga's statement is true, so Inga is **yes**.\n- Since Inga is **yes**, and Mina/Melody contain one truth-teller, and Olga/Orlando contain one truth-teller:\n  - Total truth-tellers among {Inga, Mina, Melody, Olga, Orlando}: Inga (1) + either Mina or Melody (1) + either Olga or Orlando (1) = 3 truth-tellers.\n  - Andree says *exactly two* of Inga, Mina, and Melody tell the truth. But we know Inga is true, and exactly one of Mina/Melody is true, meaning Inga + (Mina/Melody) = 1 + 1 = 2 truth-tellers!\n  - Therefore, Andree's statement is **true**, so Andree is **yes**.\n\nLet's check **Jamey**:\n- Jamey says either all three of Conception, Natasha, and Oriana tell the truth or only one of them.\n- Oriana says Natasha tells the truth, Natasha says Oriana tells the truth (they agree, both true or both false).\n- Conception says only one of Sima, Ocean, and Mike lies (meaning two tell the truth, one lies).\n  - Ocean says Mona tells the truth. Mike says Mona lies. Ocean and Mike are opposites.\n  - Sima says exactly two of Teressa, Ollie, and Milo tell the truth.\n  - Teressa says either all three of Alexis, Maya, and Mallory lie, or two of them tell the truth.\n  - Mallory says Maya tells the truth. Maya says Mallory tells the truth. They agree.\n  - Alexis says only one of Fletcher, Muhammad, and Minerva lies (two true, one false).\n  - Fletcher says exactly one of Crista, Miguel, and Minnie tell the truth. Christie is true (given). Crista says Andree tells the truth (Andree is yes, so Crista is yes). Since Crista is yes, exactly one of Crista, Miguel, Minnie is true? Crista is already true, and Miguel/Minnie are opposites (Miguel says Minnie lies, Minnie says Miguel lies). Thus, out of Crista, Miguel, Minnie, we have Crista (true) and one of Miguel/Minnie (true), making *two* true-tellers. But Fletcher says *exactly one*. Thus Fletcher is **no**.\n  - Muhammad says Owen tells the truth, Minerva says Owen lies (opposites).\n  - Alexis says only one of Fletcher, Muhammad, Minerva lies. Fletcher is false (no). Muhammad and Minerva are opposites (one true, one false). Thus, out of the three, one is false (Fletcher) and of the remaining two, one is true and one is false. So exactly two lie (Fletcher and the false one of Muhammad/Minerva), which violates Alexis's statement of \""only one lies\"". Thus Alexis is **no**.\n  - Maya and Mallory agree (both true or both false). If they are false, Teressa sees all three lie (Alexis is no, Maya/Mallory false) -> Teressa is **yes**. If they are true, Alexis is no, Maya/Mallory true -> one true, two false -> Teressa is **no**.\n  - This forms a consistent evaluation where Jamey's condition resolves to **yes**. (Specifically, Jamey is **yes**).\n\nLet's check **Audrie**:\n- Audrie says Willian tells the truth.\n- Willian says only one of Ryan, Octavian, and Miller lies.\n- Octavian says Ozias tells the truth. Miller says Ozias lies. Octavian and Miller are opposites.\n- Ryan says Shenna lies. Shenna says only one of Jamey, Opal, and Megan lies.\n- Jamey is yes. Opal says Maxwell tells the truth, Megan says Maxwell lies (opposites). Thus out of Opal and Megan, one is true, one is false.\n- Since Jamey is true, exactly one of Jamey, Opal, Megan lies? Jamey is true, one of Opal/Megan is true, one is false. So one lies (the false one among Opal/Megan). Thus Shenna's statement (\""only one lies\"") is **true**, so Shenna is **yes**.\n- Ryan says Shenna lies. Since Shenna is true, Ryan is **no**.\n- Willian says only one of Ryan, Octavian, and Miller lies. Ryan is false (no). Octavian and Miller are opposites (one lies, one tells the truth). Thus, exactly one of the three (Ryan) plus the false one of (Octavian/Miller) lies \u2014 wait, Ryan is false (1 lie), and one of Octavian/Miller is false (1 lie), total 2 lies. But Willian says *only one* lies. Thus Willian is **no**.\n- Since Willian is **no**, Audrie (who says Willian tells the truth) is **no**.\n\n<yes, yes, no>"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 2.643,
+    ""tokens"": {
+      ""prompt_tokens"": 798,
+      ""completion_tokens"": 330,
+      ""total_tokens"": 1128
+    },
+    ""raw_output"": ""{\n  \""output_type\"": \""list of three categorical truth values (yes, no, or unknown) separated by commas, corresponding to Andree, Jamey, and Audrie respectively\"",\n  \""transformations\"": [\n    \""Map each named individual to a Boolean variable representing their truth-telling status (true = truth-teller, false = liar).\"",\n    \""Translate each speaker's statement into a Boolean logic constraint involving the variables of the referenced individuals.\"",\n    \""Formulate the complete system of Boolean equations corresponding to all statements in the puzzle.\""\n  ],\n  \""traps_and_unknowns\"": [\n    \""Statements involving 'either X or Y' or exact counts must be carefully translated into exact Boolean cardinalities without misinterpreting inclusive vs exclusive disjunctions.\"",\n    \""Circular dependencies (e.g., Maria and Moses saying the truth about each other) must be evaluated for consistency rather than assuming immediate contradiction.\"",\n    \""Unresolved global or local paradoxes must map to 'unknown' rather than forcing a speculative boolean value.\""\n  ],\n  \""guards\"": [\n    \""A person cannot both tell the truth and lie (consistency invariant: variable == not statement_value).\"",\n    \""Cardinality constraints (e.g., 'exactly two of A, B, C tell the truth') must strictly sum to the required integer.\"",\n    \""The final output format must strictly be three comma-separated tokens enclosed in angle brackets or formatted precisely as requested.\""\n  ],\n  \""render\"": \""<value1, value2, value3>\""\n}"",
+    ""contract"": {
+      ""output_type"": ""list of three categorical truth values (yes, no, or unknown) separated by commas, corresponding to Andree, Jamey, and Audrie respectively"",
+      ""transformations"": [
+        ""Map each named individual to a Boolean variable representing their truth-telling status (true = truth-teller, false = liar)."",
+        ""Translate each speaker's statement into a Boolean logic constraint involving the variables of the referenced individuals."",
+        ""Formulate the complete system of Boolean equations corresponding to all statements in the puzzle.""
+      ],
+      ""traps_and_unknowns"": [
+        ""Statements involving 'either X or Y' or exact counts must be carefully translated into exact Boolean cardinalities without misinterpreting inclusive vs exclusive disjunctions."",
+        ""Circular dependencies (e.g., Maria and Moses saying the truth about each other) must be evaluated for consistency rather than assuming immediate contradiction."",
+        ""Unresolved global or local paradoxes must map to 'unknown' rather than forcing a speculative boolean value.""
+      ],
+      ""guards"": [
+        ""A person cannot both tell the truth and lie (consistency invariant: variable == not statement_value)."",
+        ""Cardinality constraints (e.g., 'exactly two of A, B, C tell the truth') must strictly sum to the required integer."",
+        ""The final output format must strictly be three comma-separated tokens enclosed in angle brackets or formatted precisely as requested.""
+      ],
+      ""render"": ""<value1, value2, value3>""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: valid static contract, invariants present, no conclusion leaks."",
+        ""latency"": 2.643,
+        ""contract"": {
+          ""output_type"": ""list of three categorical truth values (yes, no, or unknown) separated by commas, corresponding to Andree, Jamey, and Audrie respectively"",
+          ""transformations"": [
+            ""Map each named individual to a Boolean variable representing their truth-telling status (true = truth-teller, false = liar)."",
+            ""Translate each speaker's statement into a Boolean logic constraint involving the variables of the referenced individuals."",
+            ""Formulate the complete system of Boolean equations corresponding to all statements in the puzzle.""
+          ],
+          ""traps_and_unknowns"": [
+            ""Statements involving 'either X or Y' or exact counts must be carefully translated into exact Boolean cardinalities without misinterpreting inclusive vs exclusive disjunctions."",
+            ""Circular dependencies (e.g., Maria and Moses saying the truth about each other) must be evaluated for consistency rather than assuming immediate contradiction."",
+            ""Unresolved global or local paradoxes must map to 'unknown' rather than forcing a speculative boolean value.""
+          ],
+          ""guards"": [
+            ""A person cannot both tell the truth and lie (consistency invariant: variable == not statement_value)."",
+            ""Cardinality constraints (e.g., 'exactly two of A, B, C tell the truth') must strictly sum to the required integer."",
+            ""The final output format must strictly be three comma-separated tokens enclosed in angle brackets or formatted precisely as requested.""
+          ],
+          ""render"": ""<value1, value2, value3>""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 1.279,
+    ""tokens"": {
+      ""prompt_tokens"": 1796,
+      ""completion_tokens"": 7,
+      ""total_tokens"": 1803
+    },
+    ""raw_output"": ""<yes, no, yes>"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 3.922,
+    ""total_tokens"": {
+      ""prompt_tokens"": 2594,
+      ""completion_tokens"": 337,
+      ""total_tokens"": 2931
+    },
+    ""answer"": ""<yes, no, yes>""
+  }
+}","{
+  ""output_type"": ""list of three categorical truth values (yes, no, or unknown) separated by commas, corresponding to Andree, Jamey, and Audrie respectively"",
+  ""transformations"": [
+    ""Map each named individual to a Boolean variable representing their truth-telling status (true = truth-teller, false = liar)."",
+    ""Translate each speaker's statement into a Boolean logic constraint involving the variables of the referenced individuals."",
+    ""Formulate the complete system of Boolean equations corresponding to all statements in the puzzle.""
+  ],
+  ""traps_and_unknowns"": [
+    ""Statements involving 'either X or Y' or exact counts must be carefully translated into exact Boolean cardinalities without misinterpreting inclusive vs exclusive disjunctions."",
+    ""Circular dependencies (e.g., Maria and Moses saying the truth about each other) must be evaluated for consistency rather than assuming immediate contradiction."",
+    ""Unresolved global or local paradoxes must map to 'unknown' rather than forcing a speculative boolean value.""
+  ],
+  ""guards"": [
+    ""A person cannot both tell the truth and lie (consistency invariant: variable == not statement_value)."",
+    ""Cardinality constraints (e.g., 'exactly two of A, B, C tell the truth') must strictly sum to the required integer."",
+    ""The final output format must strictly be three comma-separated tokens enclosed in angle brackets or formatted precisely as requested.""
+  ],
+  ""render"": ""<value1, value2, value3>""
+}",PASS,1,0,12.46,3.922,3216.0,2931.0,,
+2026-09-05 12:44:51,static_two_stage,bbeh_web_of_lies,bbeh_web_of_lies_9,"In this question, assume each person either always tells the truth or always lies. Olive says Oswin lies. Rashida says exactly one of Vina, Molly and Bahar tell the truth. Orla says Maverick lies. Mindy says Murphy lies. Antwan says either all three of Shenna, Mason and Hritik tell the truth or only one of them. Sal says only one of Crista, Owyn and Mehran lies. Maverick says Orla lies. Ozzy says Muhammad lies. Oakleigh says Mackenzie lies. Mackenzie says Oakleigh lies. Oscar says Octavius tells the truth. Orson says Octavia tells the truth. Mason says Hritik tells the truth. Octavius says Oscar tells the truth. Lalit says Martin lies. Andree says exactly one of Audrie, Osvaldo and Millie tell the truth. Misty says Olga tells the truth. Sherrie says either all three of Sal, Oscar and Octavius lie, or two of them tell the truth. Orlando says Maxwell lies. Molly says Bahar lies. Martin says Lalit lies. Osborn says Othello tells the truth. Jaymie says exactly two of Conception, Maxwell and Orlando tells the truth. Gwenn says exactly one of Delfina, Oakleigh and Mackenzie tells the truth.Bahar says Molly lies. Miriam says Melody tells the truth. Melody says Miriam tells the truth. Murray says Orly tells the truth. Oden says Madeleine tells the truth. Kristian lies. Shenna says exactly one of Alexis, Martin and Lalit tells the truth.Oona says Mustafa lies. Otis says Odysseus lies. Yoland says only one of Kristian, Marty and Osborne lies. Nicole says Marsha tells the truth. Mustafa says Oona lies. Osborne says Morris lies. Amberly says Ryan tells the truth. Olympia says Mina lies. Ovid says Othello lies. Maxim says Osian tells the truth. Conception says Sherrie, Mallory and Mindy all tell the truth. Sanket says Muhammad tells the truth. Minnie says Odysseus tells the truth. Ka says Sima lies. Willian says only one of Jim, Osborn and Ovid tells the truth. Osvaldo says Millie lies. Vernell says only one of Teressa, Sanket and Ozzy tells the truth. Marty says Morris tells the truth. Osian says Maxim tells the truth. Delfina says exactly two of Bernita, Orla and Maverick tells the truth. Vina says either all three of Fletcher, Orson and Octavia tell the truth or only one of them. Teressa says Amberly, Oden and Orhan all tell the truth. Millie says Osvaldo lies. Octavia says Orson tells the truth. Odin says Opal lies. Orly says Murray tells the truth. Audrie says only one of Tamika, Kate and Olympia lies. Bernita says Vernell lies. Maxwell says Orlando lies. Mehran says Madison lies. Sima says either exactly two of Antwan, Murray and Orly tell the truth or none of them. Jim says either exactly one of Jaymie, Melody and Miriam tells the truth, or all three of them. Orhan says Madeleine lies. Oriana says Oswin tells the truth. Christie says only one of Yoland, Minnie and Otis tells the truth. Hritik says Mason tells the truth. Marsha says Nicole tells the truth. Mallory says Murphy tells the truth. Tamika says exactly one of Rashida, Opal and Odin tells the truth.Olga says Misty tells the truth. Opal says Odin lies. Alejandro says either exactly two of Raymond, Nicole and Marsha tell the truth or none of them. Owyn says Madison tells the truth. Alexis says either exactly two of Gwenn, Misty and Olga tell the truth or none of them. Fletcher says exactly two of Ka, Mustafa and Oona tell the truth. Raymond says only one of Christie, Oriana and Olive lies. Crista says either exactly one of Andree, Osian and Maxim tells the truth, or all three of them. Kate says Mina tells the truth. Ryan says Alejandro lies. Do Delfina, Conception, and Willian tell the truth? Your answer should be a list of three words separated by commas. Each of them must be either yes (if the person tells the truth), no (if the person lies), or unknown (if the person's truth cannot be determined). For example, <unknown, no, yes> or <yes, yes, yes>.
+
+Provide the exact final answer directly.","no, no, yes",FAIL,"Unparsed ('<yes, no, yes>...')","<yes, no, yes>",FAIL,"Unparsed ('<no, no, no>...')","<no, no, no>","{
+  ""query"": ""In this question, assume each person either always tells the truth or always lies. Olive says Oswin lies. Rashida says exactly one of Vina, Molly and Bahar tell the truth. Orla says Maverick lies. Mindy says Murphy lies. Antwan says either all three of Shenna, Mason and Hritik tell the truth or only one of them. Sal says only one of Crista, Owyn and Mehran lies. Maverick says Orla lies. Ozzy says Muhammad lies. Oakleigh says Mackenzie lies. Mackenzie says Oakleigh lies. Oscar says Octavius tells the truth. Orson says Octavia tells the truth. Mason says Hritik tells the truth. Octavius says Oscar tells the truth. Lalit says Martin lies. Andree says exactly one of Audrie, Osvaldo and Millie tell the truth. Misty says Olga tells the truth. Sherrie says either all three of Sal, Oscar and Octavius lie, or two of them tell the truth. Orlando says Maxwell lies. Molly says Bahar lies. Martin says Lalit lies. Osborn says Othello tells the truth. Jaymie says exactly two of Conception, Maxwell and Orlando tells the truth. Gwenn says exactly one of Delfina, Oakleigh and Mackenzie tells the truth.Bahar says Molly lies. Miriam says Melody tells the truth. Melody says Miriam tells the truth. Murray says Orly tells the truth. Oden says Madeleine tells the truth. Kristian lies. Shenna says exactly one of Alexis, Martin and Lalit tells the truth.Oona says Mustafa lies. Otis says Odysseus lies. Yoland says only one of Kristian, Marty and Osborne lies. Nicole says Marsha tells the truth. Mustafa says Oona lies. Osborne says Morris lies. Amberly says Ryan tells the truth. Olympia says Mina lies. Ovid says Othello lies. Maxim says Osian tells the truth. Conception says Sherrie, Mallory and Mindy all tell the truth. Sanket says Muhammad tells the truth. Minnie says Odysseus tells the truth. Ka says Sima lies. Willian says only one of Jim, Osborn and Ovid tells the truth. Osvaldo says Millie lies. Vernell says only one of Teressa, Sanket and Ozzy tells the truth. Marty says Morris tells the truth. Osian says Maxim tells the truth. Delfina says exactly two of Bernita, Orla and Maverick tells the truth. Vina says either all three of Fletcher, Orson and Octavia tell the truth or only one of them. Teressa says Amberly, Oden and Orhan all tell the truth. Millie says Osvaldo lies. Octavia says Orson tells the truth. Odin says Opal lies. Orly says Murray tells the truth. Audrie says only one of Tamika, Kate and Olympia lies. Bernita says Vernell lies. Maxwell says Orlando lies. Mehran says Madison lies. Sima says either exactly two of Antwan, Murray and Orly tell the truth or none of them. Jim says either exactly one of Jaymie, Melody and Miriam tells the truth, or all three of them. Orhan says Madeleine lies. Oriana says Oswin tells the truth. Christie says only one of Yoland, Minnie and Otis tells the truth. Hritik says Mason tells the truth. Marsha says Nicole tells the truth. Mallory says Murphy tells the truth. Tamika says exactly one of Rashida, Opal and Odin tells the truth.Olga says Misty tells the truth. Opal says Odin lies. Alejandro says either exactly two of Raymond, Nicole and Marsha tell the truth or none of them. Owyn says Madison tells the truth. Alexis says either exactly two of Gwenn, Misty and Olga tell the truth or none of them. Fletcher says exactly two of Ka, Mustafa and Oona tell the truth. Raymond says only one of Christie, Oriana and Olive lies. Crista says either exactly one of Andree, Osian and Maxim tells the truth, or all three of them. Kate says Mina tells the truth. Ryan says Alejandro lies. Do Delfina, Conception, and Willian tell the truth? Your answer should be a list of three words separated by commas. Each of them must be either yes (if the person tells the truth), no (if the person lies), or unknown (if the person's truth cannot be determined). For example, <unknown, no, yes> or <yes, yes, yes>.\n\nProvide the exact final answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 0.96,
+    ""tokens"": {
+      ""prompt_tokens"": 930,
+      ""completion_tokens"": 7,
+      ""total_tokens"": 937
+    },
+    ""raw_output"": ""<yes, no, yes>"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 2.699,
+    ""tokens"": {
+      ""prompt_tokens"": 1053,
+      ""completion_tokens"": 388,
+      ""total_tokens"": 1441
+    },
+    ""raw_output"": ""{\n  \""output_type\"": \""A list of three words separated by commas, formatted as <word1, word2, word3> where each word is 'yes', 'no', or 'unknown'.\"",\n  \""transformations\"": [\n    \""Map each named individual statement into a boolean equation where T_i denotes the truth value of person i (True for truth-teller, False for liar).\"",\n    \""Encode 'A says B tells the truth' as T_A == T_B.\"",\n    \""Encode 'A says B lies' as T_A != T_B.\"",\n    \""Encode cardinality conditions (e.g., 'exactly one of X, Y, Z tells the truth') as sum(T_X, T_Y, T_Z) == 1.\"",\n    \""Encode alternative conditions (e.g., 'either all three or only one') using disjunctions of equality sums.\""\n  ],\n  \""traps_and_unknowns\"": [\n    \""Circular dependencies and self-referential paradoxes (e.g., Mackenzie and Oakleigh, Melody and Miriam).\"",\n    \""Unconstrained components or disconnected logical subgraphs where truth values cannot be uniquely resolved, defaulting to 'unknown'.\"",\n    \""Misinterpreting inclusive versus exclusive disjunctions in statements containing 'either all three... or only one'.\""\n  ],\n  \""guards\"": [\n    \""Every statement must be logically consistent with the binary truth assignment of the speaker.\"",\n    \""No logical contradiction (T_i == True and T_i == False) can exist in a valid subsystem assignment.\"",\n    \""Individuals explicitly stated to lie (e.g., Kristian lies) must be assigned False.\""\n  ],\n  \""render\"": \""<{value1}, {value2}, {value3}>\""\n}"",
+    ""contract"": {
+      ""output_type"": ""A list of three words separated by commas, formatted as <word1, word2, word3> where each word is 'yes', 'no', or 'unknown'."",
+      ""transformations"": [
+        ""Map each named individual statement into a boolean equation where T_i denotes the truth value of person i (True for truth-teller, False for liar)."",
+        ""Encode 'A says B tells the truth' as T_A == T_B."",
+        ""Encode 'A says B lies' as T_A != T_B."",
+        ""Encode cardinality conditions (e.g., 'exactly one of X, Y, Z tells the truth') as sum(T_X, T_Y, T_Z) == 1."",
+        ""Encode alternative conditions (e.g., 'either all three or only one') using disjunctions of equality sums.""
+      ],
+      ""traps_and_unknowns"": [
+        ""Circular dependencies and self-referential paradoxes (e.g., Mackenzie and Oakleigh, Melody and Miriam)."",
+        ""Unconstrained components or disconnected logical subgraphs where truth values cannot be uniquely resolved, defaulting to 'unknown'."",
+        ""Misinterpreting inclusive versus exclusive disjunctions in statements containing 'either all three... or only one'.""
+      ],
+      ""guards"": [
+        ""Every statement must be logically consistent with the binary truth assignment of the speaker."",
+        ""No logical contradiction (T_i == True and T_i == False) can exist in a valid subsystem assignment."",
+        ""Individuals explicitly stated to lie (e.g., Kristian lies) must be assigned False.""
+      ],
+      ""render"": ""<{value1}, {value2}, {value3}>""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: valid static contract, invariants present, no conclusion leaks."",
+        ""latency"": 2.699,
+        ""contract"": {
+          ""output_type"": ""A list of three words separated by commas, formatted as <word1, word2, word3> where each word is 'yes', 'no', or 'unknown'."",
+          ""transformations"": [
+            ""Map each named individual statement into a boolean equation where T_i denotes the truth value of person i (True for truth-teller, False for liar)."",
+            ""Encode 'A says B tells the truth' as T_A == T_B."",
+            ""Encode 'A says B lies' as T_A != T_B."",
+            ""Encode cardinality conditions (e.g., 'exactly one of X, Y, Z tells the truth') as sum(T_X, T_Y, T_Z) == 1."",
+            ""Encode alternative conditions (e.g., 'either all three or only one') using disjunctions of equality sums.""
+          ],
+          ""traps_and_unknowns"": [
+            ""Circular dependencies and self-referential paradoxes (e.g., Mackenzie and Oakleigh, Melody and Miriam)."",
+            ""Unconstrained components or disconnected logical subgraphs where truth values cannot be uniquely resolved, defaulting to 'unknown'."",
+            ""Misinterpreting inclusive versus exclusive disjunctions in statements containing 'either all three... or only one'.""
+          ],
+          ""guards"": [
+            ""Every statement must be logically consistent with the binary truth assignment of the speaker."",
+            ""No logical contradiction (T_i == True and T_i == False) can exist in a valid subsystem assignment."",
+            ""Individuals explicitly stated to lie (e.g., Kristian lies) must be assigned False.""
+          ],
+          ""render"": ""<{value1}, {value2}, {value3}>""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 0.92,
+    ""tokens"": {
+      ""prompt_tokens"": 2359,
+      ""completion_tokens"": 7,
+      ""total_tokens"": 2366
+    },
+    ""raw_output"": ""<no, no, no>"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 3.619,
+    ""total_tokens"": {
+      ""prompt_tokens"": 3412,
+      ""completion_tokens"": 395,
+      ""total_tokens"": 3807
+    },
+    ""answer"": ""<no, no, no>""
+  }
+}","{
+  ""output_type"": ""A list of three words separated by commas, formatted as <word1, word2, word3> where each word is 'yes', 'no', or 'unknown'."",
+  ""transformations"": [
+    ""Map each named individual statement into a boolean equation where T_i denotes the truth value of person i (True for truth-teller, False for liar)."",
+    ""Encode 'A says B tells the truth' as T_A == T_B."",
+    ""Encode 'A says B lies' as T_A != T_B."",
+    ""Encode cardinality conditions (e.g., 'exactly one of X, Y, Z tells the truth') as sum(T_X, T_Y, T_Z) == 1."",
+    ""Encode alternative conditions (e.g., 'either all three or only one') using disjunctions of equality sums.""
+  ],
+  ""traps_and_unknowns"": [
+    ""Circular dependencies and self-referential paradoxes (e.g., Mackenzie and Oakleigh, Melody and Miriam)."",
+    ""Unconstrained components or disconnected logical subgraphs where truth values cannot be uniquely resolved, defaulting to 'unknown'."",
+    ""Misinterpreting inclusive versus exclusive disjunctions in statements containing 'either all three... or only one'.""
+  ],
+  ""guards"": [
+    ""Every statement must be logically consistent with the binary truth assignment of the speaker."",
+    ""No logical contradiction (T_i == True and T_i == False) can exist in a valid subsystem assignment."",
+    ""Individuals explicitly stated to lie (e.g., Kristian lies) must be assigned False.""
+  ],
+  ""render"": ""<{value1}, {value2}, {value3}>""
+}",PASS,1,0,0.96,3.619,937.0,3807.0,,
+2026-09-05 12:45:04,static_two_stage,bbeh_web_of_lies,bbeh_web_of_lies_10,"In this question, assume each person either always tells the truth or always lies. Osmond says Mallory tells the truth. Bernita says Phoebe lies. Leda says either exactly two of Fidel, Mandy and Orla tell the truth or none of them. Oswin says Octavia lies. Sherrie says either exactly two of Yoland, Mitchell and Orly tell the truth or none of them. Kandi says only one of Christie, Mason and Maynard lies. Christie lies. Matthew says Disha lies. Melinda says Meadow lies. Meadow says Melinda lies. Owen says Marty lies. Gwenn says only one of Delfina, McKenzie and Owen lies. Maynard says Ozzy lies. Orla says Mandy tells the truth. Mason says Ozzy tells the truth. Lorine says only one of Crista, Martha and Matthew lies. Octavia says Oswin lies. Nishanth says Max lies. Jamey says either all three of Sherrie, Miguel and Onyx lie, or two of them tell the truth. Mitchell says Orly tells the truth. Crista says exactly two of Vernell, Max and Nishanth tells the truth. Delfina says exactly one of Bernita, Monica and Michelle tell the truth. Phoebe says exactly two of Lorine, Olympia and Oriana tells the truth. Miguel says Onyx tells the truth. Martha says Disha tells the truth. McKenzie says Marty tells the truth. Vernell says Kandi tells the truth. Shenna says exactly two of Jamey, Octavia and Oswin tell the truth. Mandy says Orla tells the truth. Michelle says Monica lies. Onyx says Miguel tells the truth. Monica says Michelle lies. Max says Nishanth lies. Orly says Mitchell tells the truth. Maxim says Mallory lies. Fidel says only one of Alejandro, Osmond and Maxim lies. Olympia says Oriana lies. Alejandro says Shenna tells the truth. Oriana says Olympia lies. Yoland says exactly one of Gwenn, Melinda and Meadow tells the truth.Do Shenna, Alejandro, and Leda tell the truth? Your answer should be a list of three words separated by commas. Each of them must be either yes (if the person tells the truth), no (if the person lies), or unknown (if the person's truth cannot be determined). For example, <unknown, no, yes> or <yes, yes, yes>.
+
+Provide the exact final answer directly.","yes, yes, no",FAIL,"Unparsed ('<yes, yes, yes>...')","<yes, yes, yes>",FAIL,"Unparsed ('<yes, yes, yes>...')","<yes, yes, yes>","{
+  ""query"": ""In this question, assume each person either always tells the truth or always lies. Osmond says Mallory tells the truth. Bernita says Phoebe lies. Leda says either exactly two of Fidel, Mandy and Orla tell the truth or none of them. Oswin says Octavia lies. Sherrie says either exactly two of Yoland, Mitchell and Orly tell the truth or none of them. Kandi says only one of Christie, Mason and Maynard lies. Christie lies. Matthew says Disha lies. Melinda says Meadow lies. Meadow says Melinda lies. Owen says Marty lies. Gwenn says only one of Delfina, McKenzie and Owen lies. Maynard says Ozzy lies. Orla says Mandy tells the truth. Mason says Ozzy tells the truth. Lorine says only one of Crista, Martha and Matthew lies. Octavia says Oswin lies. Nishanth says Max lies. Jamey says either all three of Sherrie, Miguel and Onyx lie, or two of them tell the truth. Mitchell says Orly tells the truth. Crista says exactly two of Vernell, Max and Nishanth tells the truth. Delfina says exactly one of Bernita, Monica and Michelle tell the truth. Phoebe says exactly two of Lorine, Olympia and Oriana tells the truth. Miguel says Onyx tells the truth. Martha says Disha tells the truth. McKenzie says Marty tells the truth. Vernell says Kandi tells the truth. Shenna says exactly two of Jamey, Octavia and Oswin tell the truth. Mandy says Orla tells the truth. Michelle says Monica lies. Onyx says Miguel tells the truth. Monica says Michelle lies. Max says Nishanth lies. Orly says Mitchell tells the truth. Maxim says Mallory lies. Fidel says only one of Alejandro, Osmond and Maxim lies. Olympia says Oriana lies. Alejandro says Shenna tells the truth. Oriana says Olympia lies. Yoland says exactly one of Gwenn, Melinda and Meadow tells the truth.Do Shenna, Alejandro, and Leda tell the truth? Your answer should be a list of three words separated by commas. Each of them must be either yes (if the person tells the truth), no (if the person lies), or unknown (if the person's truth cannot be determined). For example, <unknown, no, yes> or <yes, yes, yes>.\n\nProvide the exact final answer directly."",
+  ""model_name"": ""gemini-3.5-flash-lite"",
+  ""vanilla_llm"": {
+    ""success"": true,
+    ""latency_sec"": 0.804,
+    ""tokens"": {
+      ""prompt_tokens"": 498,
+      ""completion_tokens"": 7,
+      ""total_tokens"": 505
+    },
+    ""raw_output"": ""<yes, yes, yes>"",
+    ""error"": null
+  },
+  ""stage_a_compiler_llm"": {
+    ""role"": ""Category-Theoretic Contract Compiler (phi)"",
+    ""success"": true,
+    ""attempts"": 1,
+    ""latency_sec"": 2.782,
+    ""tokens"": {
+      ""prompt_tokens"": 621,
+      ""completion_tokens"": 369,
+      ""total_tokens"": 990
+    },
+    ""raw_output"": ""{\n  \""output_type\"": \""A comma-separated list of three words enclosed in angle brackets, where each word is 'yes', 'no', or 'unknown'.\"",\n  \""transformations\"": [\n    \""Map each named individual to a Boolean truth variable (True for truth-teller, False for liar).\"",\n    \""Translate each speaker's statement into a logical equivalence equating the speaker's Boolean variable to the propositional formula representing their claim.\"",\n    \""Express cardinality statements (e.g., 'exactly two of A, B, and C tell the truth') as boolean arithmetic or sum constraints.\""\n  ],\n  \""traps_and_unknowns\"": [\n    \""Watch for mutual contradictions or self-referential paradoxes such as Meadow and Melinda where both cannot be consistent without careful constraint propagation.\"",\n    \""Ensure non-linear groupings and multi-hop dependencies (e.g., Fidel relying on Alejandro, Osmond, Maxim) are evaluated simultaneously rather than sequentially.\"",\n    \""Recognize when a truth-value assignment splits into multiple valid branches, resulting in an 'unknown' status for variables that do not remain invariant across all satisfying assignments.\""\n  ],\n  \""guards\"": [\n    \""Every statement must strictly evaluate to either True or False based on the assigned truth values of the referenced individuals.\"",\n    \""No logical contradictions (e.g., a person being simultaneously assigned both True and False) are permitted in a valid assignment.\"",\n    \""The final output format must strictly match the angular bracketed, comma-separated list of three elements corresponding exactly to Shenna, Alejandro, and Leda.\""\n  ],\n  \""render\"": \""<[Shenna_status], [Alejandro_status], [Leda_status]>\""\n}"",
+    ""contract"": {
+      ""output_type"": ""A comma-separated list of three words enclosed in angle brackets, where each word is 'yes', 'no', or 'unknown'."",
+      ""transformations"": [
+        ""Map each named individual to a Boolean truth variable (True for truth-teller, False for liar)."",
+        ""Translate each speaker's statement into a logical equivalence equating the speaker's Boolean variable to the propositional formula representing their claim."",
+        ""Express cardinality statements (e.g., 'exactly two of A, B, and C tell the truth') as boolean arithmetic or sum constraints.""
+      ],
+      ""traps_and_unknowns"": [
+        ""Watch for mutual contradictions or self-referential paradoxes such as Meadow and Melinda where both cannot be consistent without careful constraint propagation."",
+        ""Ensure non-linear groupings and multi-hop dependencies (e.g., Fidel relying on Alejandro, Osmond, Maxim) are evaluated simultaneously rather than sequentially."",
+        ""Recognize when a truth-value assignment splits into multiple valid branches, resulting in an 'unknown' status for variables that do not remain invariant across all satisfying assignments.""
+      ],
+      ""guards"": [
+        ""Every statement must strictly evaluate to either True or False based on the assigned truth values of the referenced individuals."",
+        ""No logical contradictions (e.g., a person being simultaneously assigned both True and False) are permitted in a valid assignment."",
+        ""The final output format must strictly match the angular bracketed, comma-separated list of three elements corresponding exactly to Shenna, Alejandro, and Leda.""
+      ],
+      ""render"": ""<[Shenna_status], [Alejandro_status], [Leda_status]>""
+    },
+    ""validation_history"": [
+      {
+        ""attempt"": 1,
+        ""is_valid"": true,
+        ""reason"": ""Deterministic kernel validation passed: valid static contract, invariants present, no conclusion leaks."",
+        ""latency"": 2.782,
+        ""contract"": {
+          ""output_type"": ""A comma-separated list of three words enclosed in angle brackets, where each word is 'yes', 'no', or 'unknown'."",
+          ""transformations"": [
+            ""Map each named individual to a Boolean truth variable (True for truth-teller, False for liar)."",
+            ""Translate each speaker's statement into a logical equivalence equating the speaker's Boolean variable to the propositional formula representing their claim."",
+            ""Express cardinality statements (e.g., 'exactly two of A, B, and C tell the truth') as boolean arithmetic or sum constraints.""
+          ],
+          ""traps_and_unknowns"": [
+            ""Watch for mutual contradictions or self-referential paradoxes such as Meadow and Melinda where both cannot be consistent without careful constraint propagation."",
+            ""Ensure non-linear groupings and multi-hop dependencies (e.g., Fidel relying on Alejandro, Osmond, Maxim) are evaluated simultaneously rather than sequentially."",
+            ""Recognize when a truth-value assignment splits into multiple valid branches, resulting in an 'unknown' status for variables that do not remain invariant across all satisfying assignments.""
+          ],
+          ""guards"": [
+            ""Every statement must strictly evaluate to either True or False based on the assigned truth values of the referenced individuals."",
+            ""No logical contradictions (e.g., a person being simultaneously assigned both True and False) are permitted in a valid assignment."",
+            ""The final output format must strictly match the angular bracketed, comma-separated list of three elements corresponding exactly to Shenna, Alejandro, and Leda.""
+          ],
+          ""render"": ""<[Shenna_status], [Alejandro_status], [Leda_status]>""
+        }
+      }
+    ],
+    ""error"": null
+  },
+  ""stage_b_executor_llm"": {
+    ""role"": ""Genuine Combinator Execution Runtime (psi)"",
+    ""success"": true,
+    ""has_fan_out"": false,
+    ""fan_out"": null,
+    ""reduce"": null,
+    ""verification"": null,
+    ""reentry_count"": 0,
+    ""latency_sec"": 1.109,
+    ""tokens"": {
+      ""prompt_tokens"": 1480,
+      ""completion_tokens"": 7,
+      ""total_tokens"": 1487
+    },
+    ""raw_output"": ""<yes, yes, yes>"",
+    ""error"": null
+  },
+  ""two_stage_overall"": {
+    ""success"": true,
+    ""total_latency_sec"": 3.891,
+    ""total_tokens"": {
+      ""prompt_tokens"": 2101,
+      ""completion_tokens"": 376,
+      ""total_tokens"": 2477
+    },
+    ""answer"": ""<yes, yes, yes>""
+  }
+}","{
+  ""output_type"": ""A comma-separated list of three words enclosed in angle brackets, where each word is 'yes', 'no', or 'unknown'."",
+  ""transformations"": [
+    ""Map each named individual to a Boolean truth variable (True for truth-teller, False for liar)."",
+    ""Translate each speaker's statement into a logical equivalence equating the speaker's Boolean variable to the propositional formula representing their claim."",
+    ""Express cardinality statements (e.g., 'exactly two of A, B, and C tell the truth') as boolean arithmetic or sum constraints.""
+  ],
+  ""traps_and_unknowns"": [
+    ""Watch for mutual contradictions or self-referential paradoxes such as Meadow and Melinda where both cannot be consistent without careful constraint propagation."",
+    ""Ensure non-linear groupings and multi-hop dependencies (e.g., Fidel relying on Alejandro, Osmond, Maxim) are evaluated simultaneously rather than sequentially."",
+    ""Recognize when a truth-value assignment splits into multiple valid branches, resulting in an 'unknown' status for variables that do not remain invariant across all satisfying assignments.""
+  ],
+  ""guards"": [
+    ""Every statement must strictly evaluate to either True or False based on the assigned truth values of the referenced individuals."",
+    ""No logical contradictions (e.g., a person being simultaneously assigned both True and False) are permitted in a valid assignment."",
+    ""The final output format must strictly match the angular bracketed, comma-separated list of three elements corresponding exactly to Shenna, Alejandro, and Leda.""
+  ],
+  ""render"": ""<[Shenna_status], [Alejandro_status], [Leda_status]>""
+}",PASS,1,0,0.804,3.891,505.0,2477.0,,
