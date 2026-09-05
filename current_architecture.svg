@@ -1,331 +1,754 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1750" width="100%" height="100%" style="background:#070b14; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2340" width="100%" height="100%" style="background:#070a14; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
   <defs>
-    <!-- Background Gradients -->
+    <!-- Background Gradient -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070b14"/>
-      <stop offset="100%" stop-color="#0b1120"/>
+      <stop offset="0%" stop-color="#070a14"/>
+      <stop offset="40%" stop-color="#0a1022"/>
+      <stop offset="100%" stop-color="#060914"/>
     </linearGradient>
-    <linearGradient id="compilerCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#112240"/>
-      <stop offset="100%" stop-color="#0a1526"/>
+
+    <!-- Subtle Tech Grid -->
+    <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#141f38" stroke-width="0.7" opacity="0.4"/>
+      <circle cx="40" cy="40" r="0.9" fill="#1e293b" opacity="0.6"/>
+    </pattern>
+
+    <!-- ========================================================================= -->
+    <!-- UNIFIED 3-COLOR THEME GRADIENTS                                           -->
+    <!-- 1. Cyan / Sky Blue: Core Flow & Tier 1 Static Two-Stage                   -->
+    <!-- 2. Indigo / Violet: Tier 2 Combinator Machine (AST, FAN, REDUCE)          -->
+    <!-- 3. Amber / Gold: Deterministic Runtime Kernel & Classical Firewall        -->
+    <!-- Accents: Emerald (Verified/Pass) & Rose (Veto/Rejection)                  -->
+    <!-- ========================================================================= -->
+
+    <!-- Theme 1: Cyan / Sky Blue Gradients (Core & Tier 1) -->
+    <linearGradient id="cyanCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0e233d"/>
+      <stop offset="100%" stop-color="#081526"/>
     </linearGradient>
-    <linearGradient id="kernelCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1f293d"/>
-      <stop offset="100%" stop-color="#111a2e"/>
+    <linearGradient id="cyanBorderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
     </linearGradient>
-    <linearGradient id="fanoutCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#241442"/>
-      <stop offset="100%" stop-color="#150a2b"/>
+
+    <!-- Theme 2: Indigo / Violet Gradients (Tier 2 Combinator Machine) -->
+    <linearGradient id="indigoCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#19163b"/>
+      <stop offset="100%" stop-color="#0e0c24"/>
     </linearGradient>
-    <linearGradient id="reduceCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3d2410"/>
-      <stop offset="100%" stop-color="#211205"/>
+    <linearGradient id="indigoBorderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
     </linearGradient>
-    <linearGradient id="verifyCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#063b2c"/>
-      <stop offset="100%" stop-color="#022118"/>
+    <linearGradient id="indigoSubPanelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1f1b4a"/>
+      <stop offset="100%" stop-color="#12102e"/>
     </linearGradient>
-    <linearGradient id="finalCard" x1="0%" y1="0%" x2="100%" y2="100%">
+
+    <!-- Theme 3: Amber / Gold Gradients (Deterministic Kernel) -->
+    <linearGradient id="amberCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#241908"/>
+      <stop offset="50%" stop-color="#171005"/>
+      <stop offset="100%" stop-color="#0f0a03"/>
+    </linearGradient>
+    <linearGradient id="amberBorderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="50%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+
+    <!-- Functional Status Gradients -->
+    <linearGradient id="emeraldCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#063b2f"/>
+      <stop offset="100%" stop-color="#03211a"/>
+    </linearGradient>
+    <linearGradient id="emeraldFinalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#059669"/>
       <stop offset="100%" stop-color="#047857"/>
     </linearGradient>
+    <linearGradient id="roseFirewallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2e0d13"/>
+      <stop offset="100%" stop-color="#1a070a"/>
+    </linearGradient>
+    <linearGradient id="slateAblationGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0b0f19"/>
+    </linearGradient>
 
-    <!-- Drop Shadows & Glow Filters -->
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.55"/>
+    <!-- Filters -->
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.65"/>
     </filter>
-    <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="6" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    <filter id="glowIndigo" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#6366f1" flood-opacity="0.3"/>
+    </filter>
+    <filter id="glowAmber" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#f59e0b" flood-opacity="0.25"/>
     </filter>
 
-    <!-- Markers -->
-    <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <!-- Unified Arrow Markers (4 Clean Functional Markers) -->
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
     </marker>
-    <marker id="arrowPurple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    <marker id="arrIndigo" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/>
     </marker>
-    <marker id="arrowOrange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/>
-    </marker>
-    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
     </marker>
-    <marker id="arrowRed" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrRed" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
     </marker>
-    <marker id="arrowMuted" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrMuted" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
     </marker>
   </defs>
 
-  <!-- Background Base -->
-  <rect width="1200" height="1750" fill="url(#bgGrad)"/>
+  <!-- Canvas Background -->
+  <rect width="1600" height="2340" fill="url(#bgGrad)"/>
+  <rect width="1600" height="2340" fill="url(#gridPattern)"/>
 
   <!-- ========================================================================= -->
-  <!-- HEADER & MATHEMATICAL SPECIFICATION                                       -->
+  <!-- 1. HEADER & MATHEMATICAL CALCULUS                                         -->
   <!-- ========================================================================= -->
   <g transform="translate(60, 45)">
-    <text x="0" y="0" fill="#f8fafc" font-size="28" font-weight="800" letter-spacing="-0.7">
-      CuteCurry: Genuine Two-LLM Combinator Architecture
+    <!-- Top System Badges -->
+    <rect x="0" y="0" width="160" height="26" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <text x="80" y="17" fill="#38bdf8" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle">GOOGLE DEEPMIND</text>
+
+    <rect x="170" y="0" width="220" height="26" rx="6" fill="#1e1b4b" stroke="#3730a3" stroke-width="1"/>
+    <text x="280" y="17" fill="#a5b4fc" font-size="11" font-weight="700" letter-spacing="0.5" text-anchor="middle">DAVID BUDDEN ARCHITECTURE</text>
+
+    <rect x="400" y="0" width="170" height="26" rx="6" fill="#064e3b" stroke="#059669" stroke-width="1"/>
+    <text x="485" y="17" fill="#6ee7b7" font-size="11" font-weight="700" letter-spacing="0.5" text-anchor="middle">CUTECURRY ENGINE</text>
+
+    <!-- Main Title -->
+    <text x="0" y="65" fill="#f8fafc" font-size="32" font-weight="900" letter-spacing="-0.8">
+      CuteCurry: Typed Recurrent Proposal–Check–Execute Machine
     </text>
-    <text x="0" y="30" fill="#38bdf8" font-size="16" font-weight="600">
-      Formal Calculus: R = Exec_B(Compile_A(Q), Q)  where  Z_Q = A(Q)
+    
+    <!-- Calculus Formula -->
+    <text x="0" y="98" fill="#38bdf8" font-size="18" font-weight="600" font-family="'JetBrains Mono', monospace">
+      R = Exec_B(Compile_A(Q), Q)    where    Z_Q = A(Q)   and   Q &#8712; UserRole (Immutable)
     </text>
 
-    <!-- Subsystems Legend / Principles -->
-    <rect x="0" y="48" width="1080" height="135" rx="10" fill="#0b1324" stroke="#1e293b" stroke-width="1.2"/>
+    <!-- 4 Architectural Pillars Box -->
+    <rect x="0" y="118" width="1480" height="115" rx="12" fill="#0b1120" stroke="#1e293b" stroke-width="1.5" filter="url(#shadow)"/>
     
-    <text x="20" y="74" fill="#94a3b8" font-size="13" font-weight="700">CORE ARCHITECTURAL INDUCTIVE BIASES (NOW FULLY ENFORCED):</text>
-    
-    <text x="20" y="98" fill="#e2e8f0" font-size="13">
-      <tspan fill="#38bdf8" font-weight="700">1. Enforced Typing:</tspan> Pydantic v2 ReasoningContract ($Z_Q$) + Anti-Leak Invariant Kernel filter.
+    <text x="24" y="145" fill="#94a3b8" font-size="12" font-weight="800" letter-spacing="1.2">
+      FOUR CONCRETE CATEGORY-THEORETIC INDUCTIVE BIASES:
     </text>
-    <text x="20" y="120" fill="#e2e8f0" font-size="13">
-      <tspan fill="#c084fc" font-weight="700">2. Real Branching:</tspan> True concurrent isolated worker fork (<tspan font-family="monospace">FAN</tspan>) &amp; algebraic join adjudication (<tspan font-family="monospace">REDUCE</tspan>).
-    </text>
-    <text x="20" y="142" fill="#e2e8f0" font-size="13">
-      <tspan fill="#34d399" font-weight="700">3. Real Recursion:</tspan> Closed-loop invariant verification (<tspan font-family="monospace">verify_against_guards</tspan>) with Bounded Re-entry (<tspan font-family="monospace">fuel=2</tspan>).
-    </text>
-    <text x="20" y="164" fill="#e2e8f0" font-size="13">
-      <tspan fill="#fb923c" font-weight="700">4. Authority Separation:</tspan> $Z_Q$ framed in assistant role (<tspan font-family="monospace">&lt;execution_specification&gt;</tspan>); $Q$ immutable in user role.
-    </text>
+
+    <!-- Pillar 1 -->
+    <g transform="translate(24, 158)">
+      <rect width="345" height="60" rx="8" fill="#0b1d33" stroke="#0369a1" stroke-width="1"/>
+      <text x="14" y="24" fill="#38bdf8" font-size="12" font-weight="700">1. Dual-Tier Enforced Typing</text>
+      <text x="14" y="44" fill="#cbd5e1" font-size="11">Tier 1 StaticContract vs Tier 2 ReasoningContract</text>
+    </g>
+
+    <!-- Pillar 2 -->
+    <g transform="translate(390, 158)">
+      <rect width="345" height="60" rx="8" fill="#201507" stroke="#78350f" stroke-width="1"/>
+      <text x="14" y="24" fill="#fbbf24" font-size="12" font-weight="700">2. Deterministic Kernel Firewall</text>
+      <text x="14" y="44" fill="#cbd5e1" font-size="11">Anti-leak tokens, anti-procedural filter &amp; step limits</text>
+    </g>
+
+    <!-- Pillar 3 -->
+    <g transform="translate(755, 158)">
+      <rect width="345" height="60" rx="8" fill="#1b1740" stroke="#4338ca" stroke-width="1"/>
+      <text x="14" y="24" fill="#a5b4fc" font-size="12" font-weight="700">3. Concurrent Fork &amp; Algebraic Join</text>
+      <text x="14" y="44" fill="#cbd5e1" font-size="11">ThreadPoolExecutor FAN-OUT &amp; REDUCE Adjudicator</text>
+    </g>
+
+    <!-- Pillar 4 -->
+    <g transform="translate(1120, 158)">
+      <rect width="340" height="60" rx="8" fill="#062e24" stroke="#047857" stroke-width="1"/>
+      <text x="14" y="24" fill="#34d399" font-size="12" font-weight="700">4. Closed-Loop Invariant Oracle</text>
+      <text x="14" y="44" fill="#cbd5e1" font-size="11">Stage 3 Guard Oracle + Bounded Re-entry (Fuel=2)</text>
+    </g>
   </g>
 
   <!-- ========================================================================= -->
-  <!-- MAIN FLOWCHART PIPELINE                                                   -->
-  <!-- ========================================================================= -->
-
-  <!-- NODE 1: User Question Q (Single Source of Intent) -->
-  <g transform="translate(420, 240)" filter="url(#shadow)">
-    <rect width="360" height="64" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-    <text x="180" y="28" fill="#f8fafc" font-size="16" font-weight="700" text-anchor="middle">User Question (Q)</text>
-    <text x="180" y="48" fill="#94a3b8" font-size="12" text-anchor="middle">Single Source of Intent • Immutable Pass-Through</text>
-  </g>
-
-  <!-- Flow 1: Fork to Baseline & Compiler -->
-  <line x1="600" y1="304" x2="600" y2="354" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-
-  <!-- Parallel Baseline Track (Right Side) -->
-  <path d="M 780 272 L 980 272 L 980 354" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrowMuted)"/>
-  <g transform="translate(880, 360)" filter="url(#shadow)">
-    <rect width="200" height="150" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5" stroke-dasharray="4,4"/>
-    <text x="100" y="28" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">BASELINE BENCHMARK</text>
-    <text x="100" y="44" fill="#64748b" font-size="10" text-anchor="middle">(run_vanilla)</text>
-    
-    <rect x="20" y="60" width="160" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
-    <text x="100" y="83" fill="#cbd5e1" font-size="11" font-weight="600" text-anchor="middle">Zero-Shot Gemini</text>
-    
-    <rect x="20" y="104" width="160" height="32" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
-    <text x="100" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">Baseline Answer (R_v)</text>
-  </g>
-
-  <!-- STAGE 1: COMPILER PHI -->
-  <g transform="translate(370, 360)" filter="url(#shadow)">
-    <rect width="460" height="90" rx="14" fill="url(#compilerCard)" stroke="#38bdf8" stroke-width="1.5"/>
-    <rect x="16" y="12" width="105" height="20" rx="4" fill="#0284c7"/>
-    <text x="68" y="26" fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle">STAGE 1: COMPILER</text>
-
-    <text x="230" y="32" fill="#f8fafc" font-size="17" font-weight="700" text-anchor="middle">Compiler Model A (φ)</text>
-    <text x="230" y="54" fill="#93c5fd" font-size="12" text-anchor="middle">Defines Loss Function, Invariants &amp; Typing • T = 0.1</text>
-    <text x="230" y="72" fill="#64748b" font-size="11" text-anchor="middle">Forbids answer computation • Emits discrete FAN branches</text>
-  </g>
-
-  <!-- Flow: Compiler -> IR -->
-  <line x1="600" y1="450" x2="600" y2="495" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-
-  <!-- NODE: Typed Task IR (Z_Q) -->
-  <g transform="translate(360, 500)" filter="url(#shadow)">
-    <rect width="480" height="82" rx="14" fill="#0f172a" stroke="#2563eb" stroke-width="1.5"/>
-    <text x="240" y="28" fill="#f8fafc" font-size="15" font-weight="700" text-anchor="middle">Typed Intermediate Representation (Z_Q)</text>
-    <text x="240" y="48" fill="#38bdf8" font-size="12" font-family="monospace" text-anchor="middle">Pydantic v2 ReasoningContract</text>
-    <text x="240" y="66" fill="#94a3b8" font-size="11" text-anchor="middle">goal • givens • unknowns • program[SEQ, FAN, REDUCE, GUARD] • guards • render</text>
-  </g>
-
-  <!-- Flow: IR -> Deterministic Kernel -->
-  <line x1="600" y1="582" x2="600" y2="628" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-
-  <!-- NODE: Deterministic Kernel Validate & Invariants -->
-  <g transform="translate(320, 634)" filter="url(#shadow)">
-    <rect width="560" height="106" rx="16" fill="url(#kernelCard)" stroke="#f59e0b" stroke-width="2"/>
-    <rect x="18" y="12" width="130" height="22" rx="4" fill="#b45309"/>
-    <text x="83" y="27" fill="#ffffff" font-size="10" font-weight="800" text-anchor="middle">DETERMINISTIC KERNEL</text>
-
-    <text x="310" y="36" fill="#fef3c7" font-size="16" font-weight="700" text-anchor="middle">Classical Validation &amp; Anti-Leak Enforcement</text>
-    <text x="310" y="60" fill="#cbd5e1" font-size="12" text-anchor="middle">1. Step Budget: 1 ≤ len(program) ≤ 5</text>
-    <text x="310" y="78" fill="#cbd5e1" font-size="12" text-anchor="middle">2. Invariant Presence: Mandatory GUARD step or guards list</text>
-    <text x="310" y="96" fill="#f87171" font-size="11" font-weight="600" text-anchor="middle">3. Anti-Leak Filter: Immediate veto on FORBIDDEN_CONCLUSION_TOKENS</text>
-  </g>
-
-  <!-- Rejection Loop Arrow: Back from Kernel to Compiler A -->
-  <path d="M 320 687 L 180 687 L 180 405 L 360 405" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowRed)"/>
-  <rect x="110" y="530" width="140" height="42" rx="8" fill="#1f1315" stroke="#f87171" stroke-width="1.2"/>
-  <text x="180" y="548" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">Compile Rejection</text>
-  <text x="180" y="563" fill="#f87171" font-size="10" text-anchor="middle">Repair Loop (≤ 2 retries)</text>
-
-  <!-- Flow: Kernel Validated -> Dynamic Dispatch Router -->
-  <line x1="600" y1="740" x2="600" y2="795" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
-  <rect x="610" y="755" width="85" height="20" rx="4" fill="#064e3b"/>
-  <text x="652" y="769" fill="#a7f3d0" font-size="10" font-weight="800" text-anchor="middle">VALIDATED</text>
-
-  <!-- ========================================================================= -->
-  <!-- DYNAMIC DISPATCH & COMBINATOR RUNTIME                                     -->
+  <!-- 2. USER QUERY & SCIENTIFIC ABLATION SUITE                                 -->
   <!-- ========================================================================= -->
   
-  <!-- Dispatch Decision Diamond Box -->
-  <g transform="translate(420, 802)" filter="url(#shadow)">
-    <rect width="360" height="54" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-    <text x="180" y="26" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">Dynamic Dispatch Router</text>
-    <text x="180" y="44" fill="#94a3b8" font-size="11" text-anchor="middle">Does program contain a FAN operation?</text>
+  <!-- Single Source of Intent: User Query Q -->
+  <g transform="translate(180, 305)" filter="url(#shadow)">
+    <rect width="840" height="85" rx="16" fill="url(#cyanCardGrad)" stroke="url(#cyanBorderGrad)" stroke-width="1.8"/>
+    <rect x="20" y="14" width="130" height="22" rx="5" fill="#0284c7"/>
+    <text x="85" y="29" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">PRIMARY INPUT</text>
+
+    <text x="170" y="32" fill="#f8fafc" font-size="20" font-weight="800">User Query (Q)</text>
+    <text x="170" y="58" fill="#94a3b8" font-size="13">
+      Single Source of Intent &#8226; Immutable Pass-Through in User Role &#8226; Never Modified or Pre-Filtered
+    </text>
   </g>
 
-  <!-- Path A: Direct Execution (Left Branch) -->
-  <path d="M 420 829 L 240 829 L 240 905" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-  <rect x="255" y="835" width="100" height="20" rx="4" fill="#0c4a6e"/>
-  <text x="305" y="849" fill="#7dd3fc" font-size="10" font-weight="700" text-anchor="middle">NO FAN (Direct)</text>
+  <!-- Flow Arrow: Q -> Compiler Model A -->
+  <line x1="600" y1="390" x2="600" y2="445" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrCyan)"/>
 
-  <g transform="translate(110, 910)" filter="url(#shadow)">
-    <rect width="260" height="150" rx="14" fill="url(#compilerCard)" stroke="#38bdf8" stroke-width="1.5"/>
-    <rect x="14" y="10" width="115" height="18" rx="4" fill="#0284c7"/>
-    <text x="71" y="23" fill="#ffffff" font-size="9" font-weight="700" text-anchor="middle">DIRECT EXECUTOR</text>
+  <!-- Parallel Branch to 3-Way Scientific Ablation Controls (Right Side) -->
+  <path d="M 1020 347 L 1100 347" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrMuted)"/>
+  
+  <g transform="translate(1110, 290)" filter="url(#shadow)">
+    <rect width="430" height="230" rx="14" fill="url(#slateAblationGrad)" stroke="#334155" stroke-width="1.5" stroke-dasharray="4,4"/>
+    <rect x="18" y="14" width="220" height="22" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="128" y="29" fill="#cbd5e1" font-size="10" font-weight="800" letter-spacing="0.8" text-anchor="middle">SCIENTIFIC ABLATION CONTROLS</text>
 
-    <text x="130" y="45" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">Direct Executor (ψ)</text>
-    <text x="130" y="65" fill="#94a3b8" font-size="11" text-anchor="middle">Single-Pass Execution</text>
+    <!-- Baseline A -->
+    <g transform="translate(18, 48)">
+      <rect width="394" height="48" rx="6" fill="#0a0f1d" stroke="#1e293b" stroke-width="1"/>
+      <text x="12" y="20" fill="#94a3b8" font-size="11" font-weight="700">Baseline A: Vanilla Single-Shot (Q &#8594; R)</text>
+      <text x="12" y="38" fill="#64748b" font-size="10">Eager autoregression &#8226; Conflates problem framing with computation</text>
+    </g>
+
+    <!-- Baseline B -->
+    <g transform="translate(18, 104)">
+      <rect width="394" height="48" rx="6" fill="#0a0f1d" stroke="#1e293b" stroke-width="1"/>
+      <text x="12" y="20" fill="#a5b4fc" font-size="11" font-weight="700">Baseline B: Generic 2-Pass CoT (Q &#8594; Draft &#8594; Refine &#8594; R)</text>
+      <text x="12" y="38" fill="#64748b" font-size="10">2x Compute Control &#8226; No Pydantic schemas &#8226; No deterministic kernel</text>
+    </g>
+
+    <!-- Scientific Hypothesis Test Note -->
+    <text x="215" y="180" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">
+      Scientific Objective: Disentangle 2x Compute from Structural Inductive Bias
+    </text>
+    <text x="215" y="205" fill="#64748b" font-size="10" text-anchor="middle">
+      Delta(CuteCurry, Baseline B) measures pure structural value of (Z_Q)
+    </text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- 3. STAGE 1: COMPILER MODEL A (PHI)                                        -->
+  <!-- ========================================================================= -->
+  <g transform="translate(180, 455)" filter="url(#shadow)">
+    <rect width="840" height="110" rx="16" fill="url(#cyanCardGrad)" stroke="url(#cyanBorderGrad)" stroke-width="2"/>
+    <rect x="20" y="14" width="160" height="22" rx="4" fill="#0284c7"/>
+    <text x="100" y="29" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">STAGE 1: COMPILER &#966;</text>
+
+    <text x="200" y="33" fill="#f8fafc" font-size="20" font-weight="800">Reasoning Contract Compiler (Model A, &#966;)</text>
+    <text x="200" y="58" fill="#93c5fd" font-size="13">
+      Low Temperature (T = 0.1) &#8226; Structured JSON Schema Mode &#8226; Zero Procedural Recipes
+    </text>
     
-    <rect x="15" y="80" width="230" height="55" rx="6" fill="#0b1324" stroke="#1e293b" stroke-width="1"/>
-    <text x="130" y="98" fill="#a855f7" font-size="10" font-family="monospace" text-anchor="middle">&lt;execution_specification&gt;</text>
-    <text x="130" y="114" fill="#64748b" font-size="10" text-anchor="middle">Assistant Role • Fallible Context</text>
-    <text x="130" y="128" fill="#38bdf8" font-size="10" text-anchor="middle">User: Untouched Q (Authoritative)</text>
-  </g>
-
-  <!-- Path B: Real Fan-Out & Reduce (Center/Right Branch) -->
-  <path d="M 780 829 L 750 829 L 750 875" fill="none" stroke="#c084fc" stroke-width="2" marker-end="url(#arrowPurple)"/>
-  <rect x="760" y="835" width="115" height="20" rx="4" fill="#581c87"/>
-  <text x="817" y="849" fill="#e9d5ff" font-size="10" font-weight="700" text-anchor="middle">HAS FAN (Fork/Join)</text>
-
-  <!-- Subgraph Box: Real Concurrent Fan-Out -->
-  <g transform="translate(420, 880)" filter="url(#shadow)">
-    <rect width="660" height="180" rx="16" fill="url(#fanoutCard)" stroke="#c084fc" stroke-width="2"/>
-    <rect x="18" y="12" width="240" height="22" rx="4" fill="#7e22ce"/>
-    <text x="138" y="27" fill="#ffffff" font-size="10" font-weight="800" text-anchor="middle">REAL CONCURRENT FAN-OUT (PYTHON)</text>
-    <text x="450" y="28" fill="#e9d5ff" font-size="11" text-anchor="middle">concurrent.futures.ThreadPoolExecutor(max_workers=3)</text>
-
-    <!-- Branch Worker 1 -->
-    <g transform="translate(20, 48)">
-      <rect width="195" height="114" rx="10" fill="#130924" stroke="#a855f7" stroke-width="1.2"/>
-      <text x="97" y="24" fill="#f3e8ff" font-size="12" font-weight="700" text-anchor="middle">Worker ψ_1 (Branch A)</text>
-      <text x="97" y="44" fill="#c084fc" font-size="10" text-anchor="middle">Isolated Hypothesis A</text>
-      <text x="97" y="64" fill="#94a3b8" font-size="9" text-anchor="middle">Evaluates P(Stay) math</text>
-      <rect x="15" y="76" width="165" height="26" rx="4" fill="#2e1065"/>
-      <text x="97" y="93" fill="#d8b4fe" font-size="9" font-family="monospace" text-anchor="middle">Zero Cross-Contamination</text>
-    </g>
-
-    <!-- Branch Worker 2 -->
-    <g transform="translate(232, 48)">
-      <rect width="195" height="114" rx="10" fill="#130924" stroke="#a855f7" stroke-width="1.2"/>
-      <text x="97" y="24" fill="#f3e8ff" font-size="12" font-weight="700" text-anchor="middle">Worker ψ_2 (Branch B)</text>
-      <text x="97" y="44" fill="#c084fc" font-size="10" text-anchor="middle">Isolated Hypothesis B</text>
-      <text x="97" y="64" fill="#94a3b8" font-size="9" text-anchor="middle">Evaluates P(Switch) math</text>
-      <rect x="15" y="76" width="165" height="26" rx="4" fill="#2e1065"/>
-      <text x="97" y="93" fill="#d8b4fe" font-size="9" font-family="monospace" text-anchor="middle">Parallel Thread Worker</text>
-    </g>
-
-    <!-- Branch Worker 3 (Optional / Sub-case) -->
-    <g transform="translate(445, 48)">
-      <rect width="195" height="114" rx="10" fill="#130924" stroke="#7e22ce" stroke-width="1" stroke-dasharray="3,3"/>
-      <text x="97" y="24" fill="#d8b4fe" font-size="12" font-weight="700" text-anchor="middle">Worker ψ_3 (Branch C)</text>
-      <text x="97" y="44" fill="#a855f7" font-size="10" text-anchor="middle">Isolated Hypothesis C</text>
-      <text x="97" y="64" fill="#64748b" font-size="9" text-anchor="middle">Boundary / Edge Case</text>
-      <rect x="15" y="76" width="165" height="26" rx="4" fill="#1c0b36"/>
-      <text x="97" y="93" fill="#a855f7" font-size="9" font-family="monospace" text-anchor="middle">Optional Branch</text>
-    </g>
-  </g>
-
-  <!-- Flow: Fan-out -> Reduce Adjudicator -->
-  <line x1="750" y1="1060" x2="750" y2="1105" stroke="#fb923c" stroke-width="2" marker-end="url(#arrowOrange)"/>
-
-  <!-- REDUCE Adjudicator Card -->
-  <g transform="translate(420, 1110)" filter="url(#shadow)">
-    <rect width="660" height="100" rx="14" fill="url(#reduceCard)" stroke="#f97316" stroke-width="2"/>
-    <rect x="18" y="10" width="160" height="20" rx="4" fill="#c2410c"/>
-    <text x="98" y="24" fill="#ffffff" font-size="10" font-weight="800" text-anchor="middle">ALGEBRAIC JOIN OPERATOR</text>
-
-    <text x="330" y="32" fill="#ffedd5" font-size="16" font-weight="700" text-anchor="middle">REDUCE Adjudicator &amp; Synthesizer (ψ_reduce)</text>
-    <text x="330" y="54" fill="#fed7aa" font-size="12" text-anchor="middle">
-      1. Tests all branch outputs against contract GUARDS (falsification tests)
-    </text>
-    <text x="330" y="72" fill="#fdba74" font-size="11" text-anchor="middle">
-      2. Discards falsified branches • Unifies complementary sub-cases into definitive answer
-    </text>
-    <text x="330" y="88" fill="#94a3b8" font-size="10" text-anchor="middle">
-      Takes: Untouched Q + &lt;execution_specification&gt; + Parallel Branch Outputs
+    <!-- Compiler Maxim Callout -->
+    <rect x="20" y="70" width="800" height="28" rx="6" fill="#06182c" stroke="#0284c7" stroke-width="1"/>
+    <text x="420" y="89" fill="#7dd3fc" font-size="11" font-weight="700" text-anchor="middle">
+      CORE COMPILER DIRECTIVE: "Define the loss function, acceptance criteria, and invariants &#8212; NOT the optimum."
     </text>
   </g>
 
-  <!-- Connectors converging from Direct & Reduce into Verification Node -->
-  <path d="M 240 1060 L 240 1260 L 510 1260" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-  <path d="M 750 1210 L 750 1260 L 690 1260" fill="none" stroke="#fb923c" stroke-width="2" marker-end="url(#arrowOrange)"/>
+  <!-- Fork Arrow: Compiler -> Dual Typed Contracts -->
+  <path d="M 600 565 L 600 595 L 340 595 L 340 620" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+  <path d="M 600 565 L 600 595 L 1100 595 L 1100 620" fill="none" stroke="#818cf8" stroke-width="2" marker-end="url(#arrIndigo)"/>
 
   <!-- ========================================================================= -->
-  <!-- STAGE 3: RUNTIME GUARD VERIFICATION & BOUNDED RE-ENTRY                   -->
+  <!-- 4. REFINED DUAL-TIER TYPED INTERMEDIATE REPRESENTATION (Z_Q)              -->
   <!-- ========================================================================= -->
+  
+  <!-- TIER 1 CONTRACT: StaticContract (Left Column: Cyan Theme) -->
+  <g transform="translate(60, 625)" filter="url(#shadow)">
+    <rect width="560" height="270" rx="16" fill="url(#cyanCardGrad)" stroke="url(#cyanBorderGrad)" stroke-width="1.8"/>
+    
+    <!-- Header Row -->
+    <g transform="translate(20, 16)">
+      <rect x="0" y="0" width="220" height="22" rx="4" fill="#0369a1"/>
+      <text x="110" y="15" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">TIER 1: MINIMAL CURRYING (Z_Q)</text>
+      
+      <text x="235" y="17" fill="#e0f2fe" font-size="18" font-weight="900">StaticContract</text>
+      <text x="0" y="42" fill="#7dd3fc" font-size="11" font-weight="600">David Budden Minimal Specification &#8226; Direct Linear Currying</text>
+    </g>
 
-  <!-- Verification Oracle Node -->
-  <g transform="translate(330, 1280)" filter="url(#shadow)">
-    <rect width="540" height="120" rx="16" fill="url(#verifyCard)" stroke="#10b981" stroke-width="2"/>
-    <rect x="18" y="12" width="170" height="22" rx="4" fill="#047857"/>
-    <text x="103" y="27" fill="#ffffff" font-size="10" font-weight="800" text-anchor="middle">STAGE 3: RUNTIME ORACLE</text>
+    <!-- 2 Spacious Sub-Panels for Static Contract -->
+    <g transform="translate(20, 72)">
+      <!-- Sub-Panel 1: Output Type & Transformations -->
+      <g transform="translate(0, 0)">
+        <rect width="250" height="175" rx="8" fill="#081b30" stroke="#0284c7" stroke-width="1.2"/>
+        <rect x="10" y="10" width="165" height="18" rx="3" fill="#0369a1"/>
+        <text x="92.5" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">OUTPUT &amp; TRANSFORMS</text>
+        
+        <text x="12" y="46" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">output_type: str</text>
+        <text x="12" y="62" fill="#cbd5e1" font-size="10">Target categorical / numeric type</text>
+        <text x="12" y="76" fill="#94a3b8" font-size="9.5">(e.g. integer, bool, float in [0,1])</text>
 
-    <text x="270" y="36" fill="#ecfdf5" font-size="16" font-weight="700" text-anchor="middle">
+        <text x="12" y="102" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">transformations: List[str]</text>
+        <text x="12" y="118" fill="#cbd5e1" font-size="10">Canonical representation mappings</text>
+        <text x="12" y="132" fill="#94a3b8" font-size="9.5">&#8226; Word numbers to digits</text>
+        <text x="12" y="146" fill="#94a3b8" font-size="9.5">&#8226; Coordinate / AST normalization</text>
+      </g>
+
+      <!-- Sub-Panel 2: Traps, Guards & Render -->
+      <g transform="translate(270, 0)">
+        <rect width="250" height="175" rx="8" fill="#081b30" stroke="#0284c7" stroke-width="1.2"/>
+        <rect x="10" y="10" width="170" height="18" rx="3" fill="#0369a1"/>
+        <text x="95" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">TRAPS, GUARDS &amp; RENDER</text>
+
+        <text x="12" y="46" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">traps_and_unknowns</text>
+        <text x="12" y="62" fill="#cbd5e1" font-size="10">Material unknowns &amp; fallacy traps</text>
+        <text x="12" y="76" fill="#94a3b8" font-size="9.5">&#8226; Non-commutativity, zero-bounds</text>
+
+        <text x="12" y="102" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">guards: List[str]</text>
+        <text x="12" y="118" fill="#cbd5e1" font-size="10">Decisive invariant falsification tests</text>
+
+        <text x="12" y="142" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">render: str</text>
+        <text x="12" y="158" fill="#94a3b8" font-size="9.5">Strict terminal output syntax</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- TIER 2 CONTRACT: REFINED ReasoningContract (Right Column: Indigo Theme) -->
+  <g transform="translate(660, 625)" filter="url(#shadow)">
+    <!-- Outer Container with Glowing Indigo Border -->
+    <rect width="880" height="270" rx="16" fill="url(#indigoCardGrad)" stroke="url(#indigoBorderGrad)" stroke-width="2" filter="url(#glowIndigo)"/>
+    
+    <!-- Top Header Row -->
+    <g transform="translate(24, 16)">
+      <!-- Tier Badge -->
+      <rect x="0" y="0" width="240" height="22" rx="4" fill="#4338ca"/>
+      <text x="120" y="15" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">TIER 2: COMBINATOR GRAPH (Z_Q)</text>
+
+      <!-- Title -->
+      <text x="255" y="18" fill="#f5f3ff" font-size="19" font-weight="900" letter-spacing="-0.3">
+        ReasoningContract
+      </text>
+
+      <!-- Live Status Pill -->
+      <g transform="translate(540, 1)">
+        <rect width="290" height="20" rx="4" fill="#1e1b4b" stroke="#6366f1" stroke-width="1"/>
+        <circle cx="10" cy="10" r="3.5" fill="#818cf8"/>
+        <text x="20" y="14" fill="#c7d2fe" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700">
+          ALGEBRAIC AST &#8226; LOSS FUNCTION ONLY
+        </text>
+      </g>
+
+      <!-- Subtitle Description -->
+      <text x="0" y="42" fill="#c7d2fe" font-size="11.5">
+        Algebraic Combinator Graph synthesized by Model A &#8226; Governs concurrent hypothesis fork and join adjudication
+      </text>
+    </g>
+
+    <!-- 3 Spacious, Balanced Sub-Panels matching the Kernel design -->
+    <g transform="translate(24, 72)">
+      
+      <!-- Panel 1: Goal & Boundary Conditions (Left: width=265) -->
+      <g transform="translate(0, 0)">
+        <rect width="265" height="175" rx="8" fill="url(#indigoSubPanelGrad)" stroke="#4f46e5" stroke-width="1.2"/>
+        <rect x="12" y="10" width="180" height="18" rx="3" fill="#3730a3"/>
+        <text x="102" y="23" fill="#e0e7ff" font-size="9.5" font-weight="800" text-anchor="middle">1. OBJECTIVE &amp; LOSS FUNCTION</text>
+
+        <!-- Goal Schema -->
+        <text x="12" y="46" fill="#a5b4fc" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">goal: Goal</text>
+        <text x="12" y="62" fill="#cbd5e1" font-size="10">&#8226; answer_type: Literal enum</text>
+        <text x="20" y="76" fill="#94a3b8" font-size="9.5">(decision, proof, calculation, plan)</text>
+        <text x="12" y="92" fill="#cbd5e1" font-size="10">&#8226; success: Acceptance criterion</text>
+        <text x="20" y="106" fill="#94a3b8" font-size="9.5">(defines loss function, not optimum)</text>
+
+        <!-- Givens & Unknowns -->
+        <text x="12" y="128" fill="#a5b4fc" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">givens &amp; unknowns</text>
+        <text x="12" y="144" fill="#cbd5e1" font-size="10">&#8226; givens: Explicit user facts</text>
+        <text x="12" y="158" fill="#cbd5e1" font-size="10">&#8226; unknowns: Trap assumptions</text>
+      </g>
+
+      <!-- Panel 2: Algebraic Program AST Combinators (Center: width=305) -->
+      <g transform="translate(280, 0)">
+        <rect width="305" height="175" rx="8" fill="url(#indigoSubPanelGrad)" stroke="#6366f1" stroke-width="1.4"/>
+        <rect x="12" y="10" width="205" height="18" rx="3" fill="#4338ca"/>
+        <text x="114.5" y="23" fill="#e0e7ff" font-size="9.5" font-weight="800" text-anchor="middle">2. ALGEBRAIC AST (1 &#8804; STEPS &#8804; 5)</text>
+
+        <!-- 4 Combinators Rows -->
+        <g transform="translate(12, 38)">
+          <!-- SEQ -->
+          <rect width="280" height="24" rx="4" fill="#17133b" stroke="#4f46e5" stroke-width="0.8"/>
+          <text x="8" y="16" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">SEQ</text>
+          <text x="42" y="16" fill="#cbd5e1" font-size="9.5">Dependent algebraic state morphism</text>
+
+          <!-- FAN -->
+          <rect y="28" width="280" height="24" rx="4" fill="#17133b" stroke="#6366f1" stroke-width="0.8"/>
+          <text x="8" y="44" fill="#c084fc" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">FAN</text>
+          <text x="42" y="44" fill="#cbd5e1" font-size="9.5">2-3 isolated concurrent hypotheses [branches]</text>
+
+          <!-- REDUCE -->
+          <rect y="56" width="280" height="24" rx="4" fill="#17133b" stroke="#818cf8" stroke-width="0.8"/>
+          <text x="8" y="72" fill="#a5b4fc" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">REDUCE</text>
+          <text x="60" y="72" fill="#cbd5e1" font-size="9.5">Algebraic join &amp; falsification under guards</text>
+
+          <!-- GUARD -->
+          <rect y="84" width="280" height="24" rx="4" fill="#17133b" stroke="#34d399" stroke-width="0.8"/>
+          <text x="8" y="100" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">GUARD</text>
+          <text x="56" y="100" fill="#cbd5e1" font-size="9.5">Decisive invariant &amp; conservation test</text>
+
+          <!-- Step Budget Constraint -->
+          <rect y="112" width="280" height="18" rx="3" fill="#0f0c24"/>
+          <text x="140" y="125" fill="#fde68a" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">
+            ENFORCED BUDGET: 1 &#8804; len(program) &#8804; 5
+          </text>
+        </g>
+      </g>
+
+      <!-- Panel 3: Correctness Guards & Render Spec (Right: width=225) -->
+      <g transform="translate(600, 0)">
+        <rect width="232" height="175" rx="8" fill="url(#indigoSubPanelGrad)" stroke="#4f46e5" stroke-width="1.2"/>
+        <rect x="12" y="10" width="165" height="18" rx="3" fill="#3730a3"/>
+        <text x="94.5" y="23" fill="#e0e7ff" font-size="9.5" font-weight="800" text-anchor="middle">3. GUARDS &amp; RENDER SPEC</text>
+
+        <!-- Guards -->
+        <text x="12" y="46" fill="#a5b4fc" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">guards: List[str]</text>
+        <text x="12" y="62" fill="#cbd5e1" font-size="10">Decisive falsification tests</text>
+        <text x="12" y="76" fill="#94a3b8" font-size="9.5">&#8226; Conservation laws</text>
+        <text x="12" y="90" fill="#94a3b8" font-size="9.5">&#8226; Boundary conditions</text>
+        <text x="12" y="104" fill="#94a3b8" font-size="9.5">&#8226; Parity &amp; domain rules</text>
+
+        <!-- Render -->
+        <text x="12" y="128" fill="#a5b4fc" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">render: str</text>
+        <text x="12" y="144" fill="#cbd5e1" font-size="10">Final answer syntax directive</text>
+        <text x="12" y="158" fill="#94a3b8" font-size="9.5">(e.g. single integer, direct proof)</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Flow Arrows: Contracts -> Deterministic Kernel -->
+  <line x1="340" y1="895" x2="340" y2="955" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+  <line x1="1100" y1="895" x2="1100" y2="955" stroke="#818cf8" stroke-width="2.5" marker-end="url(#arrIndigo)"/>
+
+  <!-- ========================================================================= -->
+  <!-- 5. DETERMINISTIC RUNTIME KERNEL (ZERO-LATENCY FIREWALL)                    -->
+  <!-- ========================================================================= -->
+  <g transform="translate(60, 960)" filter="url(#shadow)">
+    <!-- Main Outer Container with glowing amber border -->
+    <rect width="1480" height="205" rx="18" fill="url(#amberCardGrad)" stroke="url(#amberBorderGrad)" stroke-width="2.2" filter="url(#glowAmber)"/>
+    
+    <!-- Top Header Row -->
+    <g transform="translate(24, 16)">
+      <!-- Main Badge -->
+      <rect x="0" y="0" width="220" height="24" rx="5" fill="#b45309" stroke="#f59e0b" stroke-width="1"/>
+      <text x="110" y="16" fill="#ffffff" font-size="10.5" font-weight="800" letter-spacing="0.8" text-anchor="middle">DETERMINISTIC RUNTIME KERNEL</text>
+      
+      <!-- Title -->
+      <text x="235" y="18" fill="#fef3c7" font-size="20" font-weight="900" letter-spacing="-0.3">
+        Classical Invariant Validation &amp; Anti-Leak Firewall
+      </text>
+
+      <!-- Active Status Indicator -->
+      <g transform="translate(1080, 2)">
+        <rect width="350" height="22" rx="4" fill="#140f06" stroke="#d97706" stroke-width="1"/>
+        <circle cx="14" cy="11" r="4.5" fill="#22c55e"/>
+        <text x="26" y="15" fill="#fde68a" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">
+          0-LATENCY PYTHON &#8226; ZERO NEURAL INFERENCE
+        </text>
+      </g>
+
+      <!-- Subtitle Description -->
+      <text x="0" y="44" fill="#fde68a" font-size="12">
+        Sits strictly between Model A and Model B &#8226; Enforces structural invariants, anti-procedural filters, and zero-leak contracts before execution begins
+      </text>
+    </g>
+
+    <!-- Sub-Panels: 3 Balanced Validation Gates -->
+    <g transform="translate(24, 76)">
+      
+      <!-- Gate 1: Tier 1 Static Gate (Left: Cyan/Amber harmony) -->
+      <g transform="translate(0, 0)">
+        <rect width="455" height="108" rx="10" fill="#081b30" stroke="#0284c7" stroke-width="1.4"/>
+        
+        <!-- Gate Header -->
+        <rect x="12" y="10" width="175" height="20" rx="4" fill="#0369a1"/>
+        <text x="99.5" y="24" fill="#e0f2fe" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">GATE 1: STATIC CONTRACT</text>
+        
+        <!-- Verification Items -->
+        <text x="14" y="48" fill="#38bdf8" font-size="11" font-weight="700">&#10003; Output Type Validation</text>
+        <text x="30" y="63" fill="#cbd5e1" font-size="10.5">Strict non-empty target categorical/numerical type</text>
+
+        <text x="14" y="82" fill="#38bdf8" font-size="11" font-weight="700">&#10003; Invariant Presence Rule</text>
+        <text x="30" y="97" fill="#cbd5e1" font-size="10.5">Requires &#8805; 1 decisive correctness guard in guards list</text>
+      </g>
+
+      <!-- Gate 2: Common Anti-Leak & Anti-Procedural Firewall (Center: Rose/Red) -->
+      <g transform="translate(475, 0)">
+        <rect width="480" height="108" rx="10" fill="url(#roseFirewallGrad)" stroke="#f43f5e" stroke-width="1.6"/>
+        
+        <!-- Gate Header -->
+        <rect x="12" y="10" width="220" height="20" rx="4" fill="#881337" stroke="#fb7185" stroke-width="0.8"/>
+        <text x="122" y="24" fill="#ffe4e6" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">GATE 2: ANTI-LEAK FIREWALL</text>
+        
+        <!-- Verification Items -->
+        <text x="14" y="48" fill="#fda4af" font-size="11" font-weight="700">&#8856; Anti-Leak Conclusion Token Veto</text>
+        <text x="30" y="63" fill="#fecdd3" font-size="10.5">Immediate veto on pre-computed answers (&quot;answer is&quot;, &quot;therefore&quot;)</text>
+
+        <text x="14" y="82" fill="#fda4af" font-size="11" font-weight="700">&#8856; Anti-Procedural Recipe Filter</text>
+        <text x="30" y="97" fill="#fecdd3" font-size="10.5">Regex veto on procedural phrasing (\bstep \d+\b, \bfirst calculate\b)</text>
+      </g>
+
+      <!-- Gate 3: Tier 2 Combinator Gate (Right: Indigo/Violet harmony) -->
+      <g transform="translate(975, 0)">
+        <rect width="455" height="108" rx="10" fill="#12102e" stroke="#6366f1" stroke-width="1.4"/>
+        
+        <!-- Gate Header -->
+        <rect x="12" y="10" width="185" height="20" rx="4" fill="#3730a3"/>
+        <text x="104.5" y="24" fill="#e0e7ff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">GATE 3: COMBINATOR AST</text>
+        
+        <!-- Verification Items -->
+        <text x="14" y="48" fill="#a5b4fc" font-size="11" font-weight="700">&#10003; Step Budget Enforcement</text>
+        <text x="30" y="63" fill="#cbd5e1" font-size="10.5">Strict bound: 1 &#8804; len(program) &#8804; 5 combinator operations</text>
+
+        <text x="14" y="82" fill="#a5b4fc" font-size="11" font-weight="700">&#10003; Mandatory GUARD Combinator</text>
+        <text x="30" y="97" fill="#cbd5e1" font-size="10.5">At least 1 GUARD step in AST or explicit contract guards</text>
+      </g>
+
+    </g>
+  </g>
+
+  <!-- Rejection Loop Arrow: Clean orthogonal return from Kernel to Compiler A -->
+  <path d="M 60 1055 L 20 1055 L 20 510 L 170 510" fill="none" stroke="#f87171" stroke-width="2.2" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <g transform="translate(5, 740)">
+    <rect width="145" height="48" rx="8" fill="#240c11" stroke="#f87171" stroke-width="1.3"/>
+    <text x="72.5" y="21" fill="#fca5a5" font-size="11" font-weight="800" text-anchor="middle">KERNEL REJECTION</text>
+    <text x="72.5" y="38" fill="#f87171" font-size="10" text-anchor="middle">Repair Loop (Max 2 retries)</text>
+  </g>
+
+  <!-- Flow Arrows: Kernel Validated -> Execution Engines with Status Pills -->
+  <!-- Left Outgoing: Gate 1 -> Mode 1 Direct Executor -->
+  <line x1="340" y1="1165" x2="340" y2="1235" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+  <g transform="translate(260, 1185)">
+    <rect width="160" height="22" rx="4" fill="#042f2e" stroke="#059669" stroke-width="1"/>
+    <text x="80" y="15" fill="#6ee7b7" font-size="10" font-weight="800" text-anchor="middle">&#10003; VALIDATED STATIC</text>
+  </g>
+
+  <!-- Right Outgoing: Gate 3 -> Mode 2 Combinator Runtime -->
+  <line x1="1100" y1="1165" x2="1100" y2="1235" stroke="#818cf8" stroke-width="2.5" marker-end="url(#arrIndigo)"/>
+  <g transform="translate(1010, 1185)">
+    <rect width="180" height="22" rx="4" fill="#1e1b4b" stroke="#6366f1" stroke-width="1"/>
+    <text x="90" y="15" fill="#c7d2fe" font-size="10" font-weight="800" text-anchor="middle">&#10003; VALIDATED COMBINATOR</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- 6. ENGINE TOPOLOGY: TIER 1 MINIMAL VS TIER 2 COMBINATOR RUNTIME           -->
+  <!-- ========================================================================= -->
+  
+  <!-- TIER 1 EXECUTION COLUMN (Left: static_two_stage in Cyan Theme) -->
+  <g transform="translate(60, 1245)" filter="url(#shadow)">
+    <rect width="560" height="340" rx="16" fill="url(#cyanCardGrad)" stroke="url(#cyanBorderGrad)" stroke-width="1.8"/>
+    <rect x="16" y="14" width="220" height="22" rx="4" fill="#0284c7"/>
+    <text x="126" y="29" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">MODE 1: STATIC TWO-STAGE</text>
+
+    <text x="250" y="32" fill="#f8fafc" font-size="18" font-weight="800">Direct Executor (Model B, &#968;)</text>
+    <text x="16" y="58" fill="#93c5fd" font-size="12">
+      Single-Pass Synthesis &#8226; Zero Graph Overhead &#8226; Linear Currying
+    </text>
+
+    <!-- Spec Rendering Step -->
+    <g transform="translate(16, 72)">
+      <rect width="528" height="50" rx="6" fill="#081b30" stroke="#0284c7" stroke-width="1"/>
+      <text x="12" y="20" fill="#38bdf8" font-size="11" font-weight="700">1. Algebraic Spec Rendering (Eliminates Attention Tax)</text>
+      <text x="12" y="38" fill="#94a3b8" font-size="10">Transforms StaticContract JSON into human-readable algebraic markdown</text>
+    </g>
+
+    <!-- Message Wiring Card -->
+    <g transform="translate(16, 132)">
+      <rect width="528" height="120" rx="6" fill="#081b30" stroke="#0284c7" stroke-width="1"/>
+      <text x="12" y="20" fill="#a5b4fc" font-size="11" font-weight="700">2. Strict Context Authority Separation (Message Layout)</text>
+      
+      <rect x="12" y="30" width="504" height="24" rx="4" fill="#0c233c"/>
+      <text x="20" y="46" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10">system:</text>
+      <text x="75" y="46" fill="#cbd5e1" font-size="10">Fixed Executor Policy: &quot;Treat spec as fallible context. Return best answer.&quot;</text>
+
+      <rect x="12" y="58" width="504" height="24" rx="4" fill="#0c233c"/>
+      <text x="20" y="74" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="10">assistant:</text>
+      <text x="90" y="74" fill="#cbd5e1" font-size="10">&lt;execution_specification&gt; {Z_Q Spec} &lt;/execution_specification&gt;</text>
+
+      <rect x="12" y="86" width="504" height="24" rx="4" fill="#0c233c"/>
+      <text x="20" y="102" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10">user:</text>
+      <text x="60" y="102" fill="#f8fafc" font-size="10" font-weight="700">{Untouched Query Q} (Authoritative)</text>
+    </g>
+
+    <!-- Direct Answer Pass-through -->
+    <g transform="translate(16, 262)">
+      <rect width="528" height="60" rx="6" fill="#081b30" stroke="#0284c7" stroke-width="1"/>
+      <text x="12" y="22" fill="#34d399" font-size="11" font-weight="700">3. Terminal Resolution</text>
+      <text x="12" y="42" fill="#94a3b8" font-size="10">Executes directly against Q under compiled invariants &#8226; Emits R_static</text>
+    </g>
+  </g>
+
+  <!-- TIER 2 EXECUTION COLUMN (Right: full_combinator in Unified Indigo Theme) -->
+  <g transform="translate(660, 1245)" filter="url(#shadow)">
+    <!-- Main Combinator Box in Indigo Gradient -->
+    <rect width="880" height="340" rx="16" fill="url(#indigoCardGrad)" stroke="url(#indigoBorderGrad)" stroke-width="1.8"/>
+    <rect x="16" y="14" width="220" height="22" rx="4" fill="#4338ca"/>
+    <text x="126" y="29" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">MODE 2: FULL COMBINATOR</text>
+
+    <text x="250" y="32" fill="#f5f3ff" font-size="18" font-weight="800">Dynamic Graph Combinator Runtime</text>
+    <text x="16" y="58" fill="#c7d2fe" font-size="12">
+      Real Concurrent Hypotheses Fork (FAN) + Algebraic Join Adjudication (REDUCE)
+    </text>
+
+    <!-- Subgraph Box: Real Concurrent Fan-Out -->
+    <g transform="translate(16, 72)">
+      <rect width="848" height="135" rx="10" fill="#131030" stroke="#6366f1" stroke-width="1.2"/>
+      <rect x="12" y="10" width="240" height="20" rx="4" fill="#3730a3"/>
+      <text x="132" y="24" fill="#e0e7ff" font-size="10" font-weight="800" text-anchor="middle">REAL CONCURRENT FAN-OUT (PYTHON)</text>
+      <text x="440" y="24" fill="#a5b4fc" font-size="10" font-family="'JetBrains Mono', monospace">concurrent.futures.ThreadPoolExecutor(max_workers=3)</text>
+
+      <!-- Worker 1 -->
+      <g transform="translate(12, 38)">
+        <rect width="265" height="85" rx="6" fill="#1b1740" stroke="#4f46e5" stroke-width="1"/>
+        <text x="12" y="20" fill="#f5f3ff" font-size="11" font-weight="700">Worker &#968;_1 (Branch A)</text>
+        <text x="12" y="38" fill="#a5b4fc" font-size="10">Isolated Leading Hypothesis</text>
+        <rect x="10" y="48" width="245" height="26" rx="4" fill="#2e2865"/>
+        <text x="132" y="65" fill="#e0e7ff" font-size="9" font-family="'JetBrains Mono', monospace" text-anchor="middle">Zero Cross-Contamination</text>
+      </g>
+
+      <!-- Worker 2 -->
+      <g transform="translate(290, 38)">
+        <rect width="265" height="85" rx="6" fill="#1b1740" stroke="#4f46e5" stroke-width="1"/>
+        <text x="12" y="20" fill="#f5f3ff" font-size="11" font-weight="700">Worker &#968;_2 (Branch B)</text>
+        <text x="12" y="38" fill="#a5b4fc" font-size="10">Isolated Rival Hypothesis</text>
+        <rect x="10" y="48" width="245" height="26" rx="4" fill="#2e2865"/>
+        <text x="132" y="65" fill="#e0e7ff" font-size="9" font-family="'JetBrains Mono', monospace" text-anchor="middle">Parallel Thread Execution</text>
+      </g>
+
+      <!-- Worker 3 -->
+      <g transform="translate(568, 38)">
+        <rect width="268" height="85" rx="6" fill="#1b1740" stroke="#4338ca" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="12" y="20" fill="#c7d2fe" font-size="11" font-weight="700">Worker &#968;_3 (Branch C)</text>
+        <text x="12" y="38" fill="#818cf8" font-size="10">Boundary / Edge Case</text>
+        <rect x="10" y="48" width="248" height="26" rx="4" fill="#2e2865"/>
+        <text x="134" y="65" fill="#c7d2fe" font-size="9" font-family="'JetBrains Mono', monospace" text-anchor="middle">Optional Sub-Task Branch</text>
+      </g>
+    </g>
+
+    <!-- REDUCE Adjudicator Sub-panel in Harmonious Indigo/Cobalt (Replaces loud orange) -->
+    <g transform="translate(16, 218)">
+      <rect width="848" height="108" rx="10" fill="#161338" stroke="#818cf8" stroke-width="1.5"/>
+      <rect x="14" y="10" width="165" height="20" rx="4" fill="#3730a3"/>
+      <text x="96" y="24" fill="#ffffff" font-size="10" font-weight="800" text-anchor="middle">ALGEBRAIC JOIN OPERATOR</text>
+
+      <text x="190" y="25" fill="#e0e7ff" font-size="14" font-weight="700">REDUCE Adjudicator (Model &#968;_reduce)</text>
+      
+      <text x="14" y="52" fill="#c7d2fe" font-size="11">
+        &#8226; <tspan font-weight="700">Branch Falsification:</tspan> Evaluates parallel outputs against contract GUARDS; discards flawed hypotheses.
+      </text>
+      <text x="14" y="70" fill="#c7d2fe" font-size="11">
+        &#8226; <tspan font-weight="700">Synthesis:</tspan> Unifies complementary sub-cases into a coherent proof adhering strictly to render format.
+      </text>
+      <text x="14" y="88" fill="#818cf8" font-size="10">
+        Input: Untouched Q  +  &lt;execution_specification&gt;  +  &lt;branch_evaluations&gt;
+      </text>
+    </g>
+  </g>
+
+  <!-- Connectors converging from Direct & Reduce into Stage 3 Verification -->
+  <path d="M 340 1585 L 340 1645 L 680 1645 L 680 1680" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+  <path d="M 1100 1585 L 1100 1645 L 920 1645 L 920 1680" fill="none" stroke="#818cf8" stroke-width="2" marker-end="url(#arrIndigo)"/>
+
+  <!-- ========================================================================= -->
+  <!-- 7. STAGE 3: RUNTIME INVARIANT VERIFICATION & BOUNDED RE-ENTRY             -->
+  <!-- ========================================================================= -->
+  <g transform="translate(180, 1690)" filter="url(#shadow)">
+    <rect width="1240" height="175" rx="16" fill="url(#emeraldCardGrad)" stroke="#10b981" stroke-width="2"/>
+    <rect x="20" y="14" width="180" height="22" rx="4" fill="#047857"/>
+    <text x="110" y="29" fill="#ffffff" font-size="10" font-weight="800" letter-spacing="0.5" text-anchor="middle">STAGE 3: RUNTIME ORACLE</text>
+
+    <text x="215" y="32" fill="#ecfdf5" font-size="19" font-weight="800">
       Runtime Guard Verification Oracle (T = 0.0)
     </text>
-    <text x="270" y="60" fill="#a7f3d0" font-size="12" text-anchor="middle">
-      Evaluates candidate answer against every contract.guard using structured VerificationReport
+    <text x="20" y="58" fill="#a7f3d0" font-size="12">
+      Zero-Temperature Audit &#8226; Evaluates candidate answer against every contract.guard using structured VerificationReport
     </text>
-    <text x="270" y="80" fill="#6ee7b7" font-size="11" text-anchor="middle">
-      Checks: Conservation laws • Boundary constraints • Assumption validity
-    </text>
-    <text x="270" y="100" fill="#94a3b8" font-size="11" text-anchor="middle">
-      Returns: all_passed (bool) + per-guard verdicts &amp; mathematical rationale
-    </text>
+
+    <!-- Verification Details Grid -->
+    <g transform="translate(20, 72)">
+      <!-- Box 1 -->
+      <rect width="380" height="85" rx="8" fill="#04281e" stroke="#065f46" stroke-width="1"/>
+      <text x="14" y="22" fill="#6ee7b7" font-size="11" font-weight="700">VerificationReport Output</text>
+      <text x="14" y="42" fill="#cbd5e1" font-size="10">&#8226; all_passed: bool</text>
+      <text x="14" y="58" fill="#cbd5e1" font-size="10">&#8226; results: List[GuardCheckResult]</text>
+      <text x="14" y="74" fill="#cbd5e1" font-size="10">&#8226; falsified_guards: List[str]</text>
+
+      <!-- Box 2 -->
+      <rect x="400" width="380" height="85" rx="8" fill="#04281e" stroke="#065f46" stroke-width="1"/>
+      <text x="14" y="22" fill="#6ee7b7" font-size="11" font-weight="700">Invariants Verified</text>
+      <text x="14" y="42" fill="#cbd5e1" font-size="10">&#8226; Physical conservation laws (mass, energy)</text>
+      <text x="14" y="58" fill="#cbd5e1" font-size="10">&#8226; Mathematical boundaries (parity, mod, range)</text>
+      <text x="14" y="74" fill="#cbd5e1" font-size="10">&#8226; Domain invariants &amp; fallacious assumptions</text>
+
+      <!-- Box 3 -->
+      <rect x="800" width="395" height="85" rx="8" fill="#04281e" stroke="#065f46" stroke-width="1"/>
+      <text x="14" y="22" fill="#6ee7b7" font-size="11" font-weight="700">Deterministic Verdict Routing</text>
+      <text x="14" y="42" fill="#34d399" font-size="10">&#10003; ALL PASSED &#8594; Emit Final Verified Answer R</text>
+      <text x="14" y="58" fill="#f87171" font-size="10">&#10007; ANY FAILED (Fuel &gt; 0) &#8594; Trigger Bounded Re-entry</text>
+      <text x="14" y="74" fill="#94a3b8" font-size="10">&#10007; FUEL EXHAUSTED &#8594; Fallback best-effort answer</text>
+    </g>
   </g>
 
   <!-- Bounded Re-entry Loop Arrow: Back from Oracle to Executor / Reduce -->
-  <path d="M 870 1340 L 1120 1340 L 1120 1160 L 1080 1160" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowRed)"/>
-  <rect x="1010" y="1230" width="165" height="50" rx="8" fill="#240c11" stroke="#f87171" stroke-width="1.2"/>
-  <text x="1092" y="1250" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">Bounded Re-entry</text>
-  <text x="1092" y="1268" fill="#f87171" font-size="10" text-anchor="middle">Fuel = fuel - 1 (Max 2)</text>
+  <path d="M 1420 1777 L 1570 1777 L 1570 1375 L 1540 1375" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="7,4" marker-end="url(#arrRed)"/>
+  <rect x="1465" y="1545" width="130" height="52" rx="8" fill="#260b10" stroke="#f87171" stroke-width="1.5"/>
+  <text x="1530" y="1565" fill="#fca5a5" font-size="11" font-weight="800" text-anchor="middle">BOUNDED RE-ENTRY</text>
+  <text x="1530" y="1582" fill="#f87171" font-size="10" text-anchor="middle">Fuel = Fuel - 1</text>
+  <text x="1530" y="1593" fill="#cbd5e1" font-size="9" text-anchor="middle">(Max 2 Retries)</text>
 
-  <!-- Flow: Oracle Passed -> Final Answer -->
-  <line x1="600" y1="1400" x2="600" y2="1470" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
-  <rect x="610" y="1425" width="105" height="20" rx="4" fill="#064e3b"/>
-  <text x="662" y="1439" fill="#a7f3d0" font-size="10" font-weight="800" text-anchor="middle">ALL GUARDS PASS</text>
+  <!-- Flow Arrow: Oracle Passed -> Final Answer -->
+  <line x1="800" y1="1865" x2="800" y2="1930" stroke="#34d399" stroke-width="3" marker-end="url(#arrGreen)"/>
+  <rect x="815" y="1885" width="125" height="22" rx="4" fill="#064e3b" stroke="#059669" stroke-width="1"/>
+  <text x="877" y="1900" fill="#a7f3d0" font-size="10" font-weight="800" text-anchor="middle">VERIFIED PASSED</text>
 
-  <!-- FINAL ANSWER NODE -->
-  <g transform="translate(375, 1475)" filter="url(#shadow)">
-    <rect width="450" height="74" rx="16" fill="url(#finalCard)" stroke="#34d399" stroke-width="2"/>
-    <text x="225" y="32" fill="#ffffff" font-size="18" font-weight="800" text-anchor="middle">
-      Final Answer (Two-Stage R)
+  <!-- ========================================================================= -->
+  <!-- 8. TERMINAL OUTPUT: FINAL VERIFIED ANSWER R                               -->
+  <!-- ========================================================================= -->
+  <g transform="translate(480, 1940)" filter="url(#shadow)">
+    <rect width="640" height="88" rx="16" fill="url(#emeraldFinalGrad)" stroke="#34d399" stroke-width="2"/>
+    <text x="320" y="38" fill="#ffffff" font-size="22" font-weight="900" letter-spacing="0.5" text-anchor="middle">
+      Final Answer (R)
     </text>
-    <text x="225" y="54" fill="#d1fae5" font-size="12" text-anchor="middle">
-      Formally Verified • Falsification Tested • Rendered to Contract Spec
+    <text x="320" y="65" fill="#d1fae5" font-size="13" font-weight="600" text-anchor="middle">
+      Formally Verified &#8226; Invariants Satisfied &#8226; Strict Contract Render Format
     </text>
   </g>
 
   <!-- ========================================================================= -->
-  <!-- FOOTER SUMMARY                                                            -->
+  <!-- 9. FOOTER: THEORETICAL MAXIM & CATEGORY-THEORETIC MAPPING                 -->
   <!-- ========================================================================= -->
-  <g transform="translate(60, 1600)">
-    <rect width="1080" height="100" rx="10" fill="#0b1324" stroke="#1e293b" stroke-width="1.2"/>
-    <text x="540" y="32" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">
-      THE CORE COMBINATOR MAXIM:
-    </text>
-    <text x="540" y="58" fill="#e2e8f0" font-size="14" font-style="italic" text-anchor="middle">
-      "Compiler A synthesizes the typing, acceptance criteria, and loss function without calculating answers.
-    </text>
-    <text x="540" y="80" fill="#e2e8f0" font-size="14" font-style="italic" text-anchor="middle">
-      The runtime isolates parallel hypotheses (FAN) and joins them via REDUCE. The kernel verifies all invariant guards before emitting R."
-    </text>
+  <g transform="translate(60, 2075)">
+    <rect width="1480" height="200" rx="12" fill="#080d1a" stroke="#1e293b" stroke-width="1.5"/>
+    
+    <!-- Left: DeepMind Inductive Bias Maxim -->
+    <g transform="translate(24, 22)">
+      <text x="0" y="16" fill="#38bdf8" font-size="13" font-weight="800" letter-spacing="1">
+        THE CORE ARCHITECTURAL MAXIM (DAVID BUDDEN / GOOGLE DEEPMIND):
+      </text>
+      <text x="0" y="44" fill="#f8fafc" font-size="13" font-style="italic">
+        &quot;The LLM proposes computations. The kernel determines whether those computations are well formed and executes them.&quot;
+      </text>
+      <text x="0" y="70" fill="#94a3b8" font-size="12">
+        Rather than hardcoding procedural reasoning rules, the architecture structurally enforces typing, isolated hypothesis branching,
+      </text>
+      <text x="0" y="90" fill="#94a3b8" font-size="12">
+        and closed-loop invariant verification &#8212; forcing these mathematical capabilities to EMERGE natively.
+      </text>
+      <text x="0" y="118" fill="#38bdf8" font-size="11" font-weight="700">
+        R = Exec_B(Z_Q)(Q)  where  Z_Q = Compile_A(Q)  and  Q &#8712; UserContext (Authoritative)
+      </text>
+    </g>
+
+    <!-- Right: Category-Theoretic Mapping Table -->
+    <g transform="translate(850, 16)">
+      <rect width="605" height="168" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+      <text x="16" y="24" fill="#a5b4fc" font-size="11" font-weight="800" letter-spacing="0.5">FORMAL CATEGORY-THEORETIC REALIZATION:</text>
+      
+      <text x="16" y="48" fill="#cbd5e1" font-size="11">
+        &#8226; <tspan fill="#38bdf8" font-weight="700">Object / Type:</tspan> Query Q, State, StaticContract, ReasoningContract
+      </text>
+      <text x="16" y="72" fill="#cbd5e1" font-size="11">
+        &#8226; <tspan fill="#38bdf8" font-weight="700">Morphism / Sequential:</tspan> SEQ (Dependent algebraic state transitions)
+      </text>
+      <text x="16" y="96" fill="#cbd5e1" font-size="11">
+        &#8226; <tspan fill="#a5b4fc" font-weight="700">Coproduct / Fork:</tspan> FAN (Discrete, isolated concurrent hypothesis evaluation)
+      </text>
+      <text x="16" y="120" fill="#818cf8" font-weight="700">
+        &#8226; <tspan fill="#818cf8">Colimit / Join:</tspan> <tspan fill="#cbd5e1" font-weight="400">REDUCE (Adjudication &amp; synthesis over contract guards)</tspan>
+      </text>
+      <text x="16" y="144" fill="#34d399" font-weight="700">
+        &#8226; <tspan fill="#34d399">Invariants / Guard Monad:</tspan> <tspan fill="#cbd5e1" font-weight="400">Deterministic Kernel + Runtime Invariant Oracle</tspan>
+      </text>
+    </g>
   </g>
 </svg>
