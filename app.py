@@ -470,6 +470,12 @@ with tab_play:
                                 status_icon = "✅ PASS" if g_res.get("passed") else "❌ FAIL"
                                 st.markdown(f"- **{status_icon}**: `{g_res.get('guard')}` — *{g_res.get('reason')}*")
                                 
+                    # Model B / REDUCE Deliberation Scratchpad (if present)
+                    delib_text = stage_b.get("deliberation", "")
+                    if delib_text:
+                        with st.expander("💭 Inspect Internal Deliberation Scratchpad (Model B / REDUCE)", expanded=False):
+                            st.markdown(delib_text)
+                            
                     # Model B Final Answer
                     st.markdown("**Two-Stage Engine Output (Model B / Combinator Runtime):**")
                     st.markdown(stage_b["answer"])

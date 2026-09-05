@@ -31,6 +31,36 @@ FORBIDDEN_CONCLUSION_TOKENS = [
 ]
 
 
+def _parse_deliberation_and_answer(raw_text: str) -> Tuple[str, str]:
+    """
+    Extracts deliberation scratchpad and clean final answer from model output.
+    Supports <deliberation>...</deliberation> and <answer>...</answer> tags.
+    Falls back gracefully if tags are omitted so plain text answers are preserved.
+    """
+    if not raw_text:
+        return "", ""
+        
+    deliberation = ""
+    answer = raw_text.strip()
+    
+    # 1. Extract <deliberation> if present
+    delib_match = re.search(r"<deliberation>(.*?)</deliberation>", raw_text, re.DOTALL | re.IGNORECASE)
+    if delib_match:
+        deliberation = delib_match.group(1).strip()
+        
+    # 2. Extract <answer> if present
+    ans_match = re.search(r"<answer>(.*?)</answer>", raw_text, re.DOTALL | re.IGNORECASE)
+    if ans_match:
+        answer = ans_match.group(1).strip()
+    elif delib_match:
+        # If <deliberation> exists but no <answer> tag, take the remainder outside <deliberation>
+        remainder = re.sub(r"<deliberation>.*?</deliberation>", "", raw_text, flags=re.DOTALL | re.IGNORECASE).strip()
+        if remainder:
+            answer = remainder
+            
+    return deliberation, answer
+
+
 def _get_client(api_key: str) -> genai.Client:
     """Initialize and return a Google GenAI client."""
     if not api_key:
@@ -187,17 +217,18 @@ def compile_contract(
         target_schema = StaticContract
     else:
         compiler_system_prompt = (
-            "Compile the user query into a compact reasoning contract for another model.\n\n"
-            "Do not answer the query or introduce unsupported facts.\n"
-            "Preserve the user's objective and constraints.\n"
-            "Define the acceptance criteria, bounds, and loss function, NOT the optimum.\n"
-            "Use only SEQ, FAN, REDUCE, and GUARD operations (at most 5 operations):\n"
-            "- SEQ: Use ONLY for non-trivial dependent mathematical transformations or state mutations. NEVER write trivial procedural filler (e.g. 'read the query', 'define variable x', 'solve equation').\n"
-            "- FAN: Specify 2-3 distinct, mutually exclusive hypotheses or sub-cases in the 'branches' list.\n"
-            "- REDUCE: Specify synthesis or elimination conditions across branches.\n"
-            "- GUARD: Decisive invariant checks or conservation laws.\n"
-            "Do not duplicate identical invariant text in both 'program' and 'guards'.\n"
-            "Prefer direct execution when decomposition adds no value.\n"
+            "You are a Category-Theoretic Reasoning Compiler (phi) constructing an execution contract for another model.\n\n"
+            "CRITICAL ARCHITECTURAL PRINCIPLES:\n"
+            "1. You are a reasoning compiler, NOT an imperative planner. Define representation transformations and invariant bounds, NOT a procedural solving recipe.\n"
+            "2. Define the loss function, acceptance criteria, and conservation laws, NOT the optimum.\n"
+            "3. Do not answer the query, calculate intermediate quantities, or introduce unsupported facts.\n"
+            "4. NEVER write procedural step-by-step instructions (e.g. 'Step 1: Calculate...', 'Solve for x', 'Compute sub-expression').\n\n"
+            "ALGEBRAIC REASONING PROGRAM (at most 5 operations using only SEQ, FAN, REDUCE, GUARD):\n"
+            "- SEQ: Canonical representation morphism (e.g. 'Formalize constraint equations', 'Map entities to bipartite dependency graph', 'Transform coordinate frame'). Use ONLY for structural transformations of the problem state. NEVER write solving steps.\n"
+            "- FAN: Use ONLY when the problem requires evaluating 2-3 distinct, mutually exclusive hypotheses or alternative cases (e.g. 'Case 1: n is even', 'Case 2: n is odd'). Specify the case descriptions in 'branches'. NEVER use FAN as a procedural calculation splitter (e.g. DO NOT split into 'Calculate part 1', 'Calculate part 2').\n"
+            "- REDUCE: Adjudication or synthesis across divergent branches against contract guards.\n"
+            "- GUARD: Decisive invariant checks, conservation laws, or falsification tests.\n\n"
+            "IMPORTANT: Prefer direct execution (SEQ -> GUARD) when the problem has no divergent hypotheses or cases.\n"
             "Return strictly a valid JSON object matching the ReasoningContract schema."
         )
         target_schema = ReasoningContract
@@ -439,6 +470,7 @@ def execute_branch_worker(
     model_name: str,
     api_key: str,
     temperature: float = 0.4,
+    reentry_feedback: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
@@ -458,6 +490,18 @@ def execute_branch_worker(
     contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
     contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
     
+    user_branch_text = (
+        f"Original User Query Q:\n{query}\n\n"
+        f"Your assigned worker task (Branch {branch_idx + 1}):\n{branch_desc}\n\n"
+        f"Evaluate this branch thoroughly under the contract's guards and state your analytical conclusion."
+    )
+    if reentry_feedback:
+        user_branch_text += (
+            f"\n\n[INVARIANT VIOLATION REPAIR - RE-ENTRY FEEDBACK]:\n"
+            f"A previous candidate solution failed verification against the contract's guards:\n{reentry_feedback}\n"
+            f"Carefully re-verify your derivations, respect this invariant, and correct any faulty assumptions or calculations."
+        )
+    
     contents = [
         types.Content(
             role="user",
@@ -469,11 +513,7 @@ def execute_branch_worker(
         ),
         types.Content(
             role="user",
-            parts=[types.Part.from_text(text=(
-                f"Original User Query Q:\n{query}\n\n"
-                f"Your assigned worker task (Branch {branch_idx + 1}):\n{branch_desc}\n\n"
-                f"Evaluate this branch thoroughly under the contract's guards and state your analytical conclusion."
-            ))]
+            parts=[types.Part.from_text(text=user_branch_text)]
         ),
     ]
     
@@ -531,6 +571,7 @@ def execute_fan_out(
     model_name: str,
     api_key: str,
     temperature: float = 0.4,
+    reentry_feedback: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
@@ -559,6 +600,7 @@ def execute_fan_out(
                 model_name=model_name,
                 api_key=api_key,
                 temperature=temperature,
+                reentry_feedback=reentry_feedback,
                 status_callback=status_callback,
             ): i for i, branch_desc in enumerate(branches)
         }
@@ -605,8 +647,9 @@ def execute_reduce(
         "1. Test each branch's claims against the contract's GUARDS and conservation laws.\n"
         "2. Discard any branch that violates an invariant, drops a constraint, or contains fallacious assumptions.\n"
         "3. If branches evaluate complementary sub-cases, synthesize them into a unified proof.\n"
-        "4. Return the definitive final answer adhering strictly to the contract's render format.\n\n"
-        "Return the final answer directly, not a narration of your thinking."
+        "4. Format your output strictly in two sections:\n"
+        "   - <deliberation>: Rigorously verify each branch against the contract guards, reconcile any discrepancies, and compute the unified result step-by-step.\n"
+        "   - <answer>: Provide the definitive final answer strictly adhering to the contract's render format (no surrounding explanation)."
     )
     
     branches_text = "\n\n".join([
@@ -671,9 +714,12 @@ def execute_reduce(
         if status_callback:
             status_callback(f"✅ [Combinator Reduce] Synthesized adjudication in {latency}s")
             
+        deliberation, clean_answer = _parse_deliberation_and_answer(ans_text)
         return {
             "success": True,
-            "answer": ans_text if ans_text else "[Empty reduce response]",
+            "answer": clean_answer if clean_answer else (ans_text if ans_text else "[Empty reduce response]"),
+            "deliberation": deliberation,
+            "raw_output": ans_text,
             "latency": latency,
             "tokens": tokens,
             "error": None,
@@ -685,6 +731,8 @@ def execute_reduce(
         return {
             "success": False,
             "answer": f"[Reduce Error: {str(e)}]",
+            "deliberation": "",
+            "raw_output": "",
             "latency": latency,
             "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             "error": str(e),
@@ -725,9 +773,9 @@ def execute_direct_contract(
             "The assistant-context reasoning contract provides structural typing and correctness invariants.\n"
             "Execute the algebraic program and respect the explicit givens.\n"
             "The original user query remains authoritative.\n\n"
-            "Before finalizing your answer, mentally verify candidate conclusions against every invariant in CORRECTNESS GUARDS.\n"
-            "If a candidate violates a conservation law or invariant, reject it and correct your deduction.\n"
-            "Return the final answer directly, not a narration of your thinking."
+            "Format your output strictly in two sections:\n"
+            "- <deliberation>: Work through step-by-step mathematical derivations, state your logical deductions, and verify every invariant in CORRECTNESS GUARDS.\n"
+            "- <answer>: Provide the definitive final answer strictly adhering to the requested render format (no surrounding explanation)."
         )
     
     contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
@@ -783,9 +831,13 @@ def execute_direct_contract(
             
         if status_callback:
             status_callback(f"✅ [Stage B - Direct Executor] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
+            
+        deliberation, clean_answer = _parse_deliberation_and_answer(ans_text)
         return {
             "success": True,
-            "answer": ans_text if ans_text else "[Empty response from model]",
+            "answer": clean_answer if clean_answer else (ans_text if ans_text else "[Empty response from model]"),
+            "deliberation": deliberation,
+            "raw_output": ans_text,
             "execution_latency": latency,
             "tokens": tokens,
             "error": None,
@@ -797,6 +849,8 @@ def execute_direct_contract(
         return {
             "success": False,
             "answer": f"[Execution Error: {str(e)}]",
+            "deliberation": "",
+            "raw_output": "",
             "execution_latency": latency,
             "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             "error": str(e),
@@ -809,10 +863,11 @@ def verify_against_guards(
     contract: ReasoningContract,
     model_name: str,
     api_key: str,
+    derivation_trace: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
-    Evaluates candidate answer against every guard in contract.guards.
+    Evaluates candidate answer and intermediate derivation trace against every guard in contract.guards.
     Uses structured output with VerificationReport.
     """
     if not contract.guards:
@@ -828,19 +883,22 @@ def verify_against_guards(
     
     verifier_system_prompt = (
         "You are an impartial deterministic verification oracle.\n"
-        "Your task is to verify whether a candidate answer satisfies the formal correctness guards and conservation laws.\n"
-        "For each guard, evaluate whether the candidate answer passes or fails.\n"
-        "Be strict and mathematical: if any constraint is violated or dropped, mark passed=False with the exact rationale.\n"
+        "Your task is to verify whether a candidate answer and its execution derivation trace satisfy the formal correctness guards and conservation laws.\n"
+        "Inspect the derivation steps, intermediate quantities, and final answer against each guard.\n"
+        "Be strict and mathematical: if any constraint is violated, intermediate calculation is flawed, or guard condition fails, mark passed=False with the exact rationale and specify failed_component if identifiable.\n"
         "Return strictly a valid JSON object matching the VerificationReport schema."
     )
     
     guards_str = "\n".join([f"- Guard {i+1}: {g}" for i, g in enumerate(contract.guards)])
-    user_content = (
-        f"User Query Q:\n{query}\n\n"
-        f"Contract Givens & Constraints:\n{json.dumps(contract.givens, indent=2)}\n\n"
-        f"Correctness Guards to Verify:\n{guards_str}\n\n"
-        f"Candidate Answer to Evaluate:\n{candidate_answer}\n"
-    )
+    user_parts = [
+        f"User Query Q:\n{query}",
+        f"Contract Givens & Constraints:\n{json.dumps(contract.givens, indent=2)}",
+    ]
+    if derivation_trace:
+        user_parts.append(f"Execution Derivation Trace:\n{derivation_trace}")
+    user_parts.append(f"Correctness Guards to Verify:\n{guards_str}")
+    user_parts.append(f"Candidate Answer to Evaluate:\n{candidate_answer}")
+    user_content = "\n\n".join(user_parts)
     
     config = types.GenerateContentConfig(
         temperature=0.0,
@@ -924,10 +982,15 @@ def execute_combinator_machine(
     while fuel >= 0:
         if fan_step:
             # 1. Execute Real Fan-Out
-            if fan_out_trace is None:
+            # On initial run (fan_out_trace is None) OR on re-entry (reentry_reason is not None):
+            # re-dispatch parallel workers with invariant repair feedback
+            if fan_out_trace is None or reentry_reason is not None:
                 branches_count = len(fan_step.branches or [])
                 if status_callback:
-                    status_callback(f"🌿 [Combinator Fan-Out] Spawning {branches_count} parallel worker tasks...")
+                    if reentry_reason:
+                        status_callback(f"🌿 [Combinator Fan-Out] Re-evaluating {branches_count} parallel worker tasks with invariant repair feedback...")
+                    else:
+                        status_callback(f"🌿 [Combinator Fan-Out] Spawning {branches_count} parallel worker tasks...")
                 fan_out_res = execute_fan_out(
                     query=query,
                     fan_step=fan_step,
@@ -935,6 +998,7 @@ def execute_combinator_machine(
                     model_name=model_name,
                     api_key=api_key,
                     temperature=temperature,
+                    reentry_feedback=reentry_reason,
                     status_callback=status_callback,
                 )
                 fan_out_trace = fan_out_res
@@ -963,6 +1027,15 @@ def execute_combinator_machine(
                 total_tokens[k] += reduce_res["tokens"].get(k, 0)
             candidate_answer = reduce_res["answer"]
             last_exec_res = reduce_res
+            
+            # Assemble complete derivation trace for verification
+            trace_parts = ["=== Parallel Branch Derivations ==="]
+            for b in fan_out_trace.get("branches", []):
+                trace_parts.append(f"[Branch {b.get('branch_idx')}: {b.get('branch_desc')}]\n{b.get('answer')}")
+            if reduce_res.get("deliberation"):
+                trace_parts.append("=== Reduce Synthesis Derivation ===")
+                trace_parts.append(reduce_res["deliberation"])
+            derivation_trace = "\n\n".join(trace_parts)
         else:
             # Direct Execution
             direct_res = execute_direct_contract(
@@ -979,8 +1052,9 @@ def execute_combinator_machine(
             for k in total_tokens:
                 total_tokens[k] += direct_res["tokens"].get(k, 0)
             candidate_answer = direct_res["answer"]
+            derivation_trace = direct_res.get("deliberation", "")
             
-        # 3. Runtime Guard Verification
+        # 3. Runtime Guard Verification with complete derivation trace
         if status_callback:
             status_callback(f"🔍 [Verification Oracle] Evaluating candidate answer against {len(contract.guards)} formal guards...")
         verify_res = verify_against_guards(
@@ -989,6 +1063,7 @@ def execute_combinator_machine(
             contract=contract,
             model_name=model_name,
             api_key=api_key,
+            derivation_trace=derivation_trace,
             status_callback=status_callback,
         )
         total_latency += verify_res["latency"]
@@ -1013,14 +1088,18 @@ def execute_combinator_machine(
             
         # Prepare re-entry feedback for next loop
         failed_guards_str = "\n".join([f"- {g}" for g in report.falsified_guards]) if report.falsified_guards else "One or more safety guards failed verification."
-        reentry_reason = f"Candidate solution violated the following guards:\n{failed_guards_str}"
+        failed_comp_str = f" [Failed Component: {report.failed_component}]" if getattr(report, "failed_component", None) else ""
+        reentry_reason = f"Candidate solution violated the following guards{failed_comp_str}:\n{failed_guards_str}"
         if status_callback:
             status_callback(f"⚠️ [Verification Oracle] Invariant violation: {failed_guards_str[:80]}... Triggering bounded re-entry (Fuel remaining: {fuel-1})")
         fuel -= 1
         
+    deliberation = last_exec_res.get("deliberation", "") if last_exec_res else ""
     return {
         "success": last_exec_res.get("success", False) if last_exec_res else True,
         "answer": candidate_answer,
+        "deliberation": deliberation,
+        "derivation_trace": derivation_trace if 'derivation_trace' in locals() else "",
         "has_fan_out": fan_step is not None,
         "fan_out": fan_out_trace,
         "reduce": reduce_trace,
@@ -1106,6 +1185,7 @@ def run_dual_pipeline(
             stage_b_result = {
                 "success": direct_res["success"],
                 "answer": direct_res["answer"],
+                "deliberation": direct_res.get("deliberation", ""),
                 "has_fan_out": False,
                 "fan_out": None,
                 "reduce": None,
@@ -1131,6 +1211,7 @@ def run_dual_pipeline(
         stage_b_result = {
             "success": False,
             "answer": f"[Execution Bypassed: Kernel verification failed after {stage_a_result.get('attempts', 0)} attempt(s). Reason: {err_msg}]",
+            "deliberation": "",
             "has_fan_out": False,
             "fan_out": None,
             "reduce": None,
@@ -1193,6 +1274,7 @@ def run_dual_pipeline(
             "reentry_count": stage_b_result.get("reentry_count", 0),
             "latency_sec": stage_b_result.get("execution_latency", 0.0),
             "tokens": stage_b_result.get("tokens", {}),
+            "deliberation": stage_b_result.get("deliberation", ""),
             "raw_output": stage_b_result.get("answer", ""),
             "error": stage_b_result.get("error"),
         },
@@ -1215,6 +1297,7 @@ def run_dual_pipeline(
             "engine_mode": engine_mode,
             "success": stage_a_result["success"] and stage_b_result["success"],
             "answer": stage_b_result.get("answer", ""),
+            "deliberation": stage_b_result.get("deliberation", ""),
             "contract": stage_a_result.get("contract"),
             "compiler_latency": stage_a_result["latency"],
             "executor_latency": stage_b_result.get("execution_latency", 0.0),
