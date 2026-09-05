@@ -455,13 +455,27 @@ def execute_branch_worker(
         "Provide a clear, rigorous analysis and candidate conclusion for this specific branch."
     )
     
-    user_content = (
-        f"Original User Query Q:\n{query}\n\n"
-        f"Branch {branch_idx + 1} Target Task:\n{branch_desc}\n\n"
-        f"Explicit Givens & Constraints:\n{json.dumps(contract.givens, indent=2)}\n\n"
-        f"Unknowns & Traps to Watch For:\n{json.dumps(contract.unknowns, indent=2)}\n\n"
-        f"Evaluate this branch thoroughly and state your analytical conclusion."
-    )
+    contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
+    contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
+    
+    contents = [
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"Propose an execution contract for the following query:\n{query}")]
+        ),
+        types.Content(
+            role="model",
+            parts=[types.Part.from_text(text=contract_payload)]
+        ),
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=(
+                f"Original User Query Q:\n{query}\n\n"
+                f"Your assigned worker task (Branch {branch_idx + 1}):\n{branch_desc}\n\n"
+                f"Evaluate this branch thoroughly under the contract's guards and state your analytical conclusion."
+            ))]
+        ),
+    ]
     
     config = types.GenerateContentConfig(
         temperature=temperature,
@@ -472,7 +486,7 @@ def execute_branch_worker(
     try:
         response = _call_with_retry(lambda: client.models.generate_content(
             model=model_name,
-            contents=user_content,
+            contents=contents,
             config=config,
         ), status_callback=status_callback)
         latency = round(time.perf_counter() - start_time, 3)
