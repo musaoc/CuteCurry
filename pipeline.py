@@ -439,6 +439,7 @@ def execute_branch_worker(
     model_name: str,
     api_key: str,
     temperature: float = 0.4,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Executes a single isolated hypothesis or sub-case worker for a FAN step.
@@ -473,7 +474,7 @@ def execute_branch_worker(
             model=model_name,
             contents=user_content,
             config=config,
-        ))
+        ), status_callback=status_callback)
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         
@@ -516,6 +517,7 @@ def execute_fan_out(
     model_name: str,
     api_key: str,
     temperature: float = 0.4,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Forks parallel execution for all branches in a FAN step using ThreadPoolExecutor.
@@ -543,6 +545,7 @@ def execute_fan_out(
                 model_name=model_name,
                 api_key=api_key,
                 temperature=temperature,
+                status_callback=status_callback,
             ): i for i, branch_desc in enumerate(branches)
         }
         
@@ -572,6 +575,7 @@ def execute_reduce(
     api_key: str,
     temperature: float = 0.4,
     reentry_feedback: Optional[str] = None,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Executes the REDUCE join operator.
@@ -636,7 +640,7 @@ def execute_reduce(
             model=model_name,
             contents=contents,
             config=config,
-        ))
+        ), status_callback=status_callback)
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         
@@ -650,6 +654,9 @@ def execute_reduce(
                             parts.append(p.text)
             ans_text = "".join(parts)
             
+        if status_callback:
+            status_callback(f"✅ [Combinator Reduce] Synthesized adjudication in {latency}s")
+            
         return {
             "success": True,
             "answer": ans_text if ans_text else "[Empty reduce response]",
@@ -659,6 +666,8 @@ def execute_reduce(
         }
     except Exception as e:
         latency = round(time.perf_counter() - start_time, 3)
+        if status_callback:
+            status_callback(f"❌ [Combinator Reduce] Failed in {latency}s: {e}")
         return {
             "success": False,
             "answer": f"[Reduce Error: {str(e)}]",
@@ -786,6 +795,7 @@ def verify_against_guards(
     contract: ReasoningContract,
     model_name: str,
     api_key: str,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Evaluates candidate answer against every guard in contract.guards.
@@ -831,7 +841,7 @@ def verify_against_guards(
             model=model_name,
             contents=user_content,
             config=config,
-        ))
+        ), status_callback=status_callback)
         latency = round(time.perf_counter() - start_time, 3)
         tokens = _safe_extract_tokens(response)
         
@@ -911,6 +921,7 @@ def execute_combinator_machine(
                     model_name=model_name,
                     api_key=api_key,
                     temperature=temperature,
+                    status_callback=status_callback,
                 )
                 fan_out_trace = fan_out_res
                 total_latency += fan_out_res["latency"]
@@ -964,6 +975,7 @@ def execute_combinator_machine(
             contract=contract,
             model_name=model_name,
             api_key=api_key,
+            status_callback=status_callback,
         )
         total_latency += verify_res["latency"]
         for k in total_tokens:
@@ -1013,7 +1025,8 @@ def execute_contract(
     contract: ReasoningContract,
     model_name: str,
     api_key: str,
-    temperature: float = 0.4
+    temperature: float = 0.4,
+    status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """Wraps execute_combinator_machine for backward compatibility."""
     return execute_combinator_machine(
@@ -1022,6 +1035,7 @@ def execute_contract(
         model_name=model_name,
         api_key=api_key,
         temperature=temperature,
+        status_callback=status_callback,
     )
 
 
