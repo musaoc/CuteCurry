@@ -364,7 +364,33 @@ def deterministic_kernel_validate(contract: Union[ReasoningContract, StaticContr
         if leaked:
             return False, f"Contract violates Model A invariant: pre-computed conclusion '{leaked}' detected in guard '{guard}'."
             
-    return True, "Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks."
+    # Check 4: Anti-procedural recipe check for program steps
+    procedural_triggers = [
+        r"\bstep \d+\b",
+        r"\bfirst calculate\b",
+        r"\bthen calculate\b",
+        r"\bthen evaluate\b",
+        r"\bnext compute\b",
+        r"\bnow solve\b",
+    ]
+    for step in contract.program:
+        action_lower = step.action.lower()
+        for trigger in procedural_triggers:
+            if re.search(trigger, action_lower):
+                return False, f"Contract violates Model A invariant: procedural recipe phrase '{trigger}' detected in step '{step.action}'."
+
+    # Check 5: If FAN step is present, verify distinct hypotheses/cases and forbid procedural task splitting
+    for step in contract.program:
+        if step.op == "FAN":
+            if not step.branches or len(step.branches) < 2:
+                return False, f"FAN operation '{step.action}' must specify at least 2 distinct branches (mutually exclusive hypotheses or cases)."
+            for b in step.branches:
+                b_lower = b.lower()
+                # Check for procedural task splitting in branches (e.g. "Calculate sub-expression A", "Compute part B")
+                if re.search(r"\b(calculate|compute|evaluate|solve)\s+(sub-?expression|part|component|term)\b", b_lower):
+                    return False, f"FAN operation violates hypothesis invariant: branch '{b}' is a procedural calculation split rather than an alternative hypothesis or case."
+            
+    return True, "Deterministic kernel validation passed: steps <= 5, guards present, no conclusion leaks, valid combinators."
 
 
 def compile_and_validate_contract(
@@ -462,6 +488,101 @@ def compile_and_validate_contract(
     }
 
 
+def execute_seq_morphism(
+    query: str,
+    seq_step: Step,
+    contract: ReasoningContract,
+    model_name: str,
+    api_key: str,
+    temperature: float = 0.2,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    """
+    Executes a canonical representation transformation (morphism) defined by a SEQ step.
+    Transforms the problem state into a structured, formalized representation
+    (e.g., formalizes constraints into algebraic equations, constructs entity dependency graph).
+    Does NOT solve or compute the terminal answer.
+    """
+    client = _get_client(api_key)
+    
+    seq_system_prompt = (
+        "You are a category-theoretic representation morphism operator (SEQ) in a reasoning runtime.\n"
+        "Your task is to transform the input query/problem into the specific canonical representation described by the operation.\n"
+        "Rules:\n"
+        "1. Strictly apply the requested representation transformation (e.g., formalize equations, map variables, construct dependency graph).\n"
+        "2. Do NOT solve the problem, make final inferences, or output the terminal answer.\n"
+        "3. Output ONLY the canonical transformed problem representation clearly and rigorously."
+    )
+    
+    contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
+    contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
+    
+    user_content = (
+        f"Original User Query Q:\n{query}\n\n"
+        f"Assigned Representation Morphism (SEQ):\n{seq_step.action}\n\n"
+        f"Transform the problem into this canonical representation without solving."
+    )
+    
+    contents = [
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"Propose an execution contract for the following query:\n{query}")]
+        ),
+        types.Content(
+            role="model",
+            parts=[types.Part.from_text(text=contract_payload)]
+        ),
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=user_content)]
+        ),
+    ]
+    
+    config = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=seq_system_prompt,
+    )
+    
+    start_time = time.perf_counter()
+    try:
+        response = _call_with_retry(lambda: client.models.generate_content(
+            model=model_name,
+            contents=contents,
+            config=config,
+        ), status_callback=status_callback)
+        latency = round(time.perf_counter() - start_time, 3)
+        tokens = _safe_extract_tokens(response)
+        
+        ans_text = response.text if (hasattr(response, "text") and response.text) else ""
+        if not ans_text and hasattr(response, "candidates") and response.candidates:
+            parts = []
+            for c in response.candidates:
+                if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
+                    for p in c.content.parts:
+                        if hasattr(p, "text") and p.text:
+                            parts.append(p.text)
+            ans_text = "".join(parts)
+            
+        return {
+            "success": True,
+            "action": seq_step.action,
+            "transformed_state": ans_text if ans_text else query,
+            "latency": latency,
+            "tokens": tokens,
+            "error": None,
+        }
+    except Exception as e:
+        latency = round(time.perf_counter() - start_time, 3)
+        return {
+            "success": False,
+            "action": seq_step.action,
+            "transformed_state": query,
+            "latency": latency,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": str(e),
+        }
+
+
 def execute_branch_worker(
     query: str,
     branch_desc: str,
@@ -471,6 +592,7 @@ def execute_branch_worker(
     api_key: str,
     temperature: float = 0.4,
     reentry_feedback: Optional[str] = None,
+    transformed_state: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
@@ -481,7 +603,7 @@ def execute_branch_worker(
     
     branch_system_prompt = (
         "You are an isolated branch worker in a category-theoretic reasoning runtime.\n"
-        "Your task is to evaluate strictly one specific hypothesis, case, or sub-task in complete isolation.\n"
+        "Your task is to evaluate strictly one specific hypothesis or case in complete isolation.\n"
         "Work out the logical/mathematical consequences of this branch objectively.\n"
         "Do not guess or assume what happens in other branches.\n"
         "Provide a clear, rigorous analysis and candidate conclusion for this specific branch."
@@ -490,17 +612,25 @@ def execute_branch_worker(
     contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
     contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
     
-    user_branch_text = (
-        f"Original User Query Q:\n{query}\n\n"
+    user_branch_parts = [f"Authoritative Client Query Q:\n{query}"]
+    if transformed_state and transformed_state.strip() != query.strip():
+        user_branch_parts.append(
+            f"[Canonical State Scratchpad S (From Sequential Morphisms)]:\n"
+            f"{transformed_state}\n\n"
+            f"Note: The scratchpad formalizes equations, ASTs, or implication rules. "
+            f"Use it as a mathematical guide, but the Authoritative Client Query Q remains authoritative."
+        )
+    user_branch_parts.append(
         f"Your assigned worker task (Branch {branch_idx + 1}):\n{branch_desc}\n\n"
         f"Evaluate this branch thoroughly under the contract's guards and state your analytical conclusion."
     )
     if reentry_feedback:
-        user_branch_text += (
-            f"\n\n[INVARIANT VIOLATION REPAIR - RE-ENTRY FEEDBACK]:\n"
+        user_branch_parts.append(
+            f"[INVARIANT VIOLATION REPAIR - RE-ENTRY FEEDBACK]:\n"
             f"A previous candidate solution failed verification against the contract's guards:\n{reentry_feedback}\n"
             f"Carefully re-verify your derivations, respect this invariant, and correct any faulty assumptions or calculations."
         )
+    user_branch_text = "\n\n".join(user_branch_parts)
     
     contents = [
         types.Content(
@@ -572,6 +702,7 @@ def execute_fan_out(
     api_key: str,
     temperature: float = 0.4,
     reentry_feedback: Optional[str] = None,
+    transformed_state: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
@@ -601,6 +732,7 @@ def execute_fan_out(
                 api_key=api_key,
                 temperature=temperature,
                 reentry_feedback=reentry_feedback,
+                transformed_state=transformed_state,
                 status_callback=status_callback,
             ): i for i, branch_desc in enumerate(branches)
         }
@@ -631,6 +763,7 @@ def execute_reduce(
     api_key: str,
     temperature: float = 0.4,
     reentry_feedback: Optional[str] = None,
+    transformed_state: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
@@ -640,16 +773,22 @@ def execute_reduce(
     """
     client = _get_client(api_key)
     
+    render_fmt = getattr(contract, "render", None) or getattr(contract, "render_format", None)
+    
     reduce_system_prompt = (
         "You are an algebraic REDUCE operator in a category-theoretic reasoning runtime.\n\n"
-        "You are given the user query Q, the contract's correctness GUARDS, and candidate evaluations from parallel branches.\n\n"
+        "Hierarchy of Authority:\n"
+        "1. The Authoritative Client Query Q is strictly authoritative and defines the requested problem and output format.\n"
+        "2. The contract's CORRECTNESS GUARDS and conservation laws define correctness criteria.\n"
+        "3. Any Canonical State Scratchpad S is an intermediate representation to assist computation.\n"
+        "4. Candidate evaluations from parallel branches must be audited against Q and the guards.\n\n"
         "Your task:\n"
-        "1. Test each branch's claims against the contract's GUARDS and conservation laws.\n"
+        "1. Test each branch's claims against the contract's GUARDS, conservation laws, and the user query.\n"
         "2. Discard any branch that violates an invariant, drops a constraint, or contains fallacious assumptions.\n"
         "3. If branches evaluate complementary sub-cases, synthesize them into a unified proof.\n"
         "4. Format your output strictly in two sections:\n"
         "   - <deliberation>: Rigorously verify each branch against the contract guards, reconcile any discrepancies, and compute the unified result step-by-step.\n"
-        "   - <answer>: Provide the definitive final answer strictly adhering to the contract's render format (no surrounding explanation)."
+        "   - <answer>: Provide strictly the definitive final answer adhering exactly to the requested render format (e.g. 'no, no, no' or a single number, with no surrounding formatting or narration)."
     )
     
     branches_text = "\n\n".join([
@@ -660,16 +799,20 @@ def execute_reduce(
     contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
     contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
     
-    prompt_text = (
-        f"Parallel Branch Candidate Evaluations:\n\n{branches_text}\n\n"
-        f"Now synthesize and select the valid candidate by testing against the contract guards."
-    )
+    prompt_parts = [f"Authoritative Client Query Q:\n{query}"]
+    if transformed_state and transformed_state.strip() != query.strip():
+        prompt_parts.append(f"[Canonical State Scratchpad S (From Sequential Morphisms)]:\n{transformed_state}")
+    prompt_parts.append(f"Parallel Branch Candidate Evaluations:\n\n{branches_text}")
+    if render_fmt:
+        prompt_parts.append(f"[MANDATORY FINAL RENDER FORMAT]:\n{render_fmt}")
+    prompt_parts.append("Now synthesize and select the valid candidate by testing against the contract guards.")
     if reentry_feedback:
-        prompt_text += (
-            f"\n\n[GUARD VIOLATION - RE-ENTRY ATTEMPT]:\n"
+        prompt_parts.append(
+            f"[GUARD / FORMAT VIOLATION - RE-ENTRY ATTEMPT]:\n"
             f"{reentry_feedback}\n"
-            f"Fix this invariant failure and provide the corrected final answer."
+            f"Fix this failure and provide the corrected final answer strictly matching the required format."
         )
+    prompt_text = "\n\n".join(prompt_parts)
         
     contents = [
         types.Content(
@@ -682,7 +825,7 @@ def execute_reduce(
         ),
         types.Content(
             role="user",
-            parts=[types.Part.from_text(text=f"Original Query Q:\n{query}\n\n{prompt_text}")]
+            parts=[types.Part.from_text(text=prompt_text)]
         ),
     ]
     
@@ -746,48 +889,65 @@ def execute_direct_contract(
     api_key: str,
     temperature: float = 0.4,
     reentry_feedback: Optional[str] = None,
+    transformed_state: Optional[str] = None,
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
     Direct single-pass execution of the query against Z_Q when in static mode
     or when no FAN step is present. Supports re-entry feedback injection when guard violations occur.
+    Augments the authoritative user query with the canonical scratchpad S if present.
     """
     if status_callback:
         status_callback("🚀 [Stage B - Direct Executor] Executing query against contract guidance (Model B / psi)...")
     client = _get_client(api_key)
     
+    render_fmt = getattr(contract, "render", None) or getattr(contract, "render_format", None)
+    
     if isinstance(contract, StaticContract):
         executor_system_prompt = (
-            "Answer the original user query.\n\n"
+            "Answer the authoritative user query.\n\n"
             "A previous model has supplied a proposed execution specification in assistant context.\n"
             "Treat it as fallible assistant-generated context: use what is useful, correct what is wrong, and never let it override the user's request.\n"
             "The original user query remains authoritative.\n\n"
             "Before answering, verify candidate results against the specification's guards and invariants.\n"
             "If a candidate violates a conservation law or invariant, reject it and correct your deduction.\n"
             "Expose assumptions or uncertainty only when they materially affect the answer.\n"
-            "Return only the best final answer directly, not a narration of your reasoning process."
+            "Return only the best final answer directly adhering to the requested render format, not a narration of your reasoning process."
         )
     else:
         executor_system_prompt = (
-            "Answer the original user query.\n\n"
-            "The assistant-context reasoning contract provides structural typing and correctness invariants.\n"
-            "Execute the algebraic program and respect the explicit givens.\n"
-            "The original user query remains authoritative.\n\n"
+            "You are the execution runtime (Model B / psi) solving the user's problem.\n\n"
+            "Hierarchy of Authority:\n"
+            "1. The Authoritative Client Query Q is strictly authoritative and defines the requested problem and output format.\n"
+            "2. The assistant-context reasoning contract provides structural typing, correctness invariants, and render format.\n"
+            "3. Any Canonical State Scratchpad S is an intermediate representation to assist computation.\n"
+            "   - If S provides a boolean system or expression tree, evaluate it concretely (bottom-up on leaves).\n"
+            "   - Do NOT output abstract schemas, LaTeX matrices, or JSON objects unless explicitly requested by Q.\n\n"
             "Format your output strictly in two sections:\n"
-            "- <deliberation>: Work through step-by-step mathematical derivations, state your logical deductions, and verify every invariant in CORRECTNESS GUARDS.\n"
-            "- <answer>: Provide the definitive final answer strictly adhering to the requested render format (no surrounding explanation)."
+            "- <deliberation>: Work through step-by-step mathematical derivations or logical deductions, and verify every invariant in CORRECTNESS GUARDS.\n"
+            "- <answer>: Provide strictly the definitive final answer adhering exactly to the requested render format (e.g., 'no, no, no' or a single number, with no surrounding formatting or narration)."
         )
     
     contract_spec = contract.to_algebraic_spec() if hasattr(contract, "to_algebraic_spec") else contract.model_dump_json(indent=2)
     contract_payload = f"<execution_specification>\n{contract_spec}\n</execution_specification>"
     
-    user_turn_content = query
-    if reentry_feedback:
-        user_turn_content += (
-            f"\n\n[GUARD VIOLATION - RE-ENTRY ATTEMPT]:\n"
-            f"{reentry_feedback}\n"
-            f"Fix this invariant failure and provide the corrected final answer."
+    user_turn_parts = [f"Authoritative Client Query Q:\n{query}"]
+    if transformed_state and transformed_state.strip() != query.strip():
+        user_turn_parts.append(
+            f"[Canonical State Scratchpad S (From Sequential Morphisms)]:\n"
+            f"{transformed_state}\n\n"
+            f"Note: The scratchpad formalizes equations, ASTs, or implication rules to assist your calculation. "
+            f"Use it to compute the solution, but the Authoritative Client Query Q and its required output format remain strictly authoritative."
         )
+    if render_fmt:
+        user_turn_parts.append(f"[MANDATORY FINAL RENDER FORMAT]:\n{render_fmt}")
+    if reentry_feedback:
+        user_turn_parts.append(
+            f"[GUARD / FORMAT VIOLATION - RE-ENTRY ATTEMPT]:\n"
+            f"{reentry_feedback}\n"
+            f"Fix this failure and provide the corrected final answer strictly matching the required format."
+        )
+    user_turn_content = "\n\n".join(user_turn_parts)
         
     contents = [
         types.Content(
@@ -857,6 +1017,60 @@ def execute_direct_contract(
         }
 
 
+def check_render_compliance(candidate_answer: str, render_spec: str) -> Tuple[bool, Optional[str]]:
+    """
+    Deterministic zero-latency pre-check validating candidate answer against contract.render.
+    Catches common formatting failures (e.g. JSON/LaTeX objects when a single number or yes/no list is demanded)
+    before or alongside LLM verification.
+    """
+    if not candidate_answer or not render_spec:
+        return True, None
+        
+    cleaned = candidate_answer.strip()
+    render_lower = render_spec.lower()
+    
+    # 1. Output is raw JSON object or LaTeX block when not explicitly requested
+    if "json" not in render_lower:
+        if (cleaned.startswith("{") and cleaned.endswith("}")) or (cleaned.startswith("[") and cleaned.endswith("]")):
+            try:
+                json.loads(cleaned)
+                return False, f"Candidate returned a structured JSON block instead of the required format: '{render_spec}'."
+            except Exception:
+                pass
+    if "latex" not in render_lower and "matrix" not in render_lower:
+        if "\\begin{" in cleaned or "\\mathbf{" in cleaned or "\\bmatrix" in cleaned:
+            return False, f"Candidate returned a LaTeX matrix/formula block instead of the required format: '{render_spec}'."
+            
+    # 2. 'yes or no' / boolean list requirements (e.g., BBH boolean expressions, Liar-Truthteller)
+    if ("yes or no" in render_lower or "yes/no" in render_lower) and ("list" in render_lower or "three words" in render_lower or "words" in render_lower):
+        if "true" in cleaned.lower() or "false" in cleaned.lower():
+            return False, "Candidate used 'True/False' boolean values instead of the requested 'yes or no' list (e.g. 'no, no, no')."
+        tokens = [t.strip().strip(",").strip(".").lower() for t in cleaned.replace(",", " ").split() if t.strip()]
+        non_yn = [t for t in tokens if t not in ("yes", "no")]
+        if non_yn:
+            return False, f"Candidate contains non-yes/no tokens ({non_yn[:3]}) when a pure 'yes or no' list was required."
+        if "three words" in render_lower and len(tokens) != 3:
+            return False, f"Candidate provided {len(tokens)} words instead of exactly 3 words (yes/no)."
+            
+    # 3. Single number / integer / calculation requirement
+    if any(k in render_lower for k in ("single number", "in number form", "an integer", "single integer", "numerical answer", "single numerical value", "number representing")):
+        num_clean = cleaned.strip("$").strip()
+        if "\n" in num_clean or len(num_clean.split()) > 3:
+            match = re.search(r'(?:=\s*|^)(-?\d+(?:\.\d+)?)\s*$', num_clean)
+            if not match:
+                return False, f"Candidate answer contains multiple sentences or unreduced text instead of a single number as required by: '{render_spec}'."
+        else:
+            num_clean_token = num_clean.replace(",", "").strip()
+            if "=" in num_clean_token:
+                num_clean_token = num_clean_token.split("=")[-1].strip()
+            try:
+                float(num_clean_token)
+            except ValueError:
+                return False, f"Candidate answer '{cleaned[:30]}' is not a valid number as required by: '{render_spec}'."
+                
+    return True, None
+
+
 def verify_against_guards(
     query: str,
     candidate_answer: str,
@@ -867,9 +1081,37 @@ def verify_against_guards(
     status_callback: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """
-    Evaluates candidate answer and intermediate derivation trace against every guard in contract.guards.
-    Uses structured output with VerificationReport.
+    Evaluates candidate answer and intermediate derivation trace against:
+    1. Deterministic render format compliance pre-check.
+    2. Correctness guards and conservation laws via Verification Oracle.
     """
+    render_spec = getattr(contract, "render", None) or getattr(contract, "render_format", None) or ""
+    
+    # 1. Deterministic zero-latency render format check
+    is_compliant, render_fail_reason = check_render_compliance(candidate_answer, render_spec)
+    if not is_compliant:
+        if status_callback:
+            status_callback(f"⚠️ [Verification Oracle] Deterministic format check failed: {render_fail_reason}")
+        report = VerificationReport(
+            all_passed=False,
+            results=[
+                GuardCheckResult(
+                    guard=f"Render Format Compliance: {render_spec}",
+                    passed=False,
+                    reason=render_fail_reason or "Format non-compliant",
+                )
+            ],
+            falsified_guards=[f"Render Format Violation: {render_fail_reason}"],
+            failed_component="render_format",
+        )
+        return {
+            "all_passed": False,
+            "report": report,
+            "latency": 0.0,
+            "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "error": None,
+        }
+
     if not contract.guards:
         return {
             "all_passed": True,
@@ -883,15 +1125,18 @@ def verify_against_guards(
     
     verifier_system_prompt = (
         "You are an impartial deterministic verification oracle.\n"
-        "Your task is to verify whether a candidate answer and its execution derivation trace satisfy the formal correctness guards and conservation laws.\n"
-        "Inspect the derivation steps, intermediate quantities, and final answer against each guard.\n"
-        "Be strict and mathematical: if any constraint is violated, intermediate calculation is flawed, or guard condition fails, mark passed=False with the exact rationale and specify failed_component if identifiable.\n"
+        "Your task is to verify whether a candidate answer and its execution derivation trace satisfy:\n"
+        "1. The mandatory render format (e.g. single number, list of yes/no, etc.).\n"
+        "2. The formal correctness guards, logical equivalences, and conservation laws.\n"
+        "Inspect the derivation steps, intermediate quantities, and final answer against each guard and the render format.\n"
+        "Be strict and mathematical: if any constraint is violated, intermediate calculation is flawed, format is incorrect, or guard condition fails, mark passed=False with the exact rationale and specify failed_component if identifiable.\n"
         "Return strictly a valid JSON object matching the VerificationReport schema."
     )
     
     guards_str = "\n".join([f"- Guard {i+1}: {g}" for i, g in enumerate(contract.guards)])
     user_parts = [
         f"User Query Q:\n{query}",
+        f"Mandatory Render Format:\n{render_spec}",
         f"Contract Givens & Constraints:\n{json.dumps(contract.givens, indent=2)}",
     ]
     if derivation_trace:
@@ -958,18 +1203,46 @@ def execute_combinator_machine(
 ) -> Dict[str, Any]:
     """
     Genuine Two-LLM Combinator Machine Executor.
-    1. Inspects contract program for FAN operations:
-       - If FAN step found: runs real concurrent fan-out and REDUCE join adjudication.
-       - If no FAN step: runs direct execute_direct_contract.
-    2. Runs runtime guard verification on the candidate answer.
-    3. If guard falsification detected and fuel > 0:
-       - Triggers Bounded Re-entry with feedback on the specific violated invariants.
-       - Loops until passed or fuel exhausted.
+    Pipeline: R = B(Q, GUARD o REDUCE o FAN o SEQ[A(Q)])
+    1. Pre-branching SEQ execution: executes representation morphisms (state transformations)
+       to produce canonical problem state S_1 without solving.
+    2. FAN step (if present): forks parallel isolated workers on mutually exclusive hypotheses/cases.
+    3. REDUCE join: adjudicates between parallel branches against contract guards to synthesize answer.
+    4. Runtime Guard Verification: oracle verifies candidate answer and full derivation trace against guards.
+    5. Bounded Re-entry: upon invariant failure, passes counterexample feedback back for bounded retry.
     """
-    fan_step = next((step for step in contract.program if step.op == "FAN"), None)
+    fan_idx = next((i for i, step in enumerate(contract.program) if step.op == "FAN"), len(contract.program))
+    fan_step = contract.program[fan_idx] if fan_idx < len(contract.program) else None
+    pre_fan_seq_steps = [step for step in contract.program[:fan_idx] if step.op == "SEQ"]
     
     total_latency = 0.0
     total_tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    seq_trace = []
+    current_state = query
+    
+    # 1. Execute Sequential Representation Morphisms (SEQ)
+    for i, seq_step in enumerate(pre_fan_seq_steps):
+        if status_callback:
+            status_callback(f"🔄 [Combinator SEQ] Executing representation morphism {i+1}/{len(pre_fan_seq_steps)}: {seq_step.action[:70]}...")
+        seq_res = execute_seq_morphism(
+            query=current_state,
+            seq_step=seq_step,
+            contract=contract,
+            model_name=model_name,
+            api_key=api_key,
+            temperature=0.1,
+            status_callback=status_callback,
+        )
+        seq_trace.append(seq_res)
+        total_latency += seq_res.get("latency", 0.0)
+        for k in total_tokens:
+            total_tokens[k] += seq_res.get("tokens", {}).get(k, 0)
+        if seq_res.get("success") and seq_res.get("transformed_state"):
+            current_state = seq_res["transformed_state"]
+            if status_callback:
+                status_callback(f"✅ [Combinator SEQ] Morphism {i+1} completed in {seq_res['latency']}s")
+
+    transformed_state = current_state if len(seq_trace) > 0 else None
     fan_out_trace = None
     reduce_trace = None
     reentry_history = []
@@ -981,9 +1254,7 @@ def execute_combinator_machine(
     
     while fuel >= 0:
         if fan_step:
-            # 1. Execute Real Fan-Out
-            # On initial run (fan_out_trace is None) OR on re-entry (reentry_reason is not None):
-            # re-dispatch parallel workers with invariant repair feedback
+            # 2. Execute Real Fan-Out on transformed problem state
             if fan_out_trace is None or reentry_reason is not None:
                 branches_count = len(fan_step.branches or [])
                 if status_callback:
@@ -999,6 +1270,7 @@ def execute_combinator_machine(
                     api_key=api_key,
                     temperature=temperature,
                     reentry_feedback=reentry_reason,
+                    transformed_state=transformed_state,
                     status_callback=status_callback,
                 )
                 fan_out_trace = fan_out_res
@@ -1008,7 +1280,7 @@ def execute_combinator_machine(
                 if status_callback:
                     status_callback(f"🌿 [Combinator Fan-Out] All {branches_count} branch workers resolved in {fan_out_res['latency']}s")
                     
-            # 2. Execute REDUCE Adjudication
+            # 3. Execute REDUCE Adjudication
             if status_callback:
                 status_callback("🧩 [Combinator Reduce] Synthesizing joint adjudication across branch conclusions...")
             reduce_res = execute_reduce(
@@ -1019,6 +1291,7 @@ def execute_combinator_machine(
                 api_key=api_key,
                 temperature=temperature,
                 reentry_feedback=reentry_reason,
+                transformed_state=transformed_state,
                 status_callback=status_callback,
             )
             reduce_trace = reduce_res
@@ -1029,7 +1302,12 @@ def execute_combinator_machine(
             last_exec_res = reduce_res
             
             # Assemble complete derivation trace for verification
-            trace_parts = ["=== Parallel Branch Derivations ==="]
+            trace_parts = []
+            if seq_trace:
+                trace_parts.append("=== Representation Morphisms (SEQ) ===")
+                for idx, st in enumerate(seq_trace):
+                    trace_parts.append(f"[Morphism {idx+1}: {st.get('action')}]\n{st.get('transformed_state')}")
+            trace_parts.append("=== Parallel Branch Derivations ===")
             for b in fan_out_trace.get("branches", []):
                 trace_parts.append(f"[Branch {b.get('branch_idx')}: {b.get('branch_desc')}]\n{b.get('answer')}")
             if reduce_res.get("deliberation"):
@@ -1037,7 +1315,7 @@ def execute_combinator_machine(
                 trace_parts.append(reduce_res["deliberation"])
             derivation_trace = "\n\n".join(trace_parts)
         else:
-            # Direct Execution
+            # Direct Execution on transformed problem state
             direct_res = execute_direct_contract(
                 query=query,
                 contract=contract,
@@ -1045,6 +1323,7 @@ def execute_combinator_machine(
                 api_key=api_key,
                 temperature=temperature,
                 reentry_feedback=reentry_reason,
+                transformed_state=transformed_state,
                 status_callback=status_callback,
             )
             last_exec_res = direct_res
@@ -1052,9 +1331,18 @@ def execute_combinator_machine(
             for k in total_tokens:
                 total_tokens[k] += direct_res["tokens"].get(k, 0)
             candidate_answer = direct_res["answer"]
-            derivation_trace = direct_res.get("deliberation", "")
             
-        # 3. Runtime Guard Verification with complete derivation trace
+            trace_parts = []
+            if seq_trace:
+                trace_parts.append("=== Representation Morphisms (SEQ) ===")
+                for idx, st in enumerate(seq_trace):
+                    trace_parts.append(f"[Morphism {idx+1}: {st.get('action')}]\n{st.get('transformed_state')}")
+            if direct_res.get("deliberation"):
+                trace_parts.append("=== Direct Execution Derivation ===")
+                trace_parts.append(direct_res["deliberation"])
+            derivation_trace = "\n\n".join(trace_parts)
+            
+        # 4. Runtime Guard Verification with complete derivation trace
         if status_callback:
             status_callback(f"🔍 [Verification Oracle] Evaluating candidate answer against {len(contract.guards)} formal guards...")
         verify_res = verify_against_guards(
@@ -1100,6 +1388,8 @@ def execute_combinator_machine(
         "answer": candidate_answer,
         "deliberation": deliberation,
         "derivation_trace": derivation_trace if 'derivation_trace' in locals() else "",
+        "has_seq": len(seq_trace) > 0,
+        "seq_trace": seq_trace if seq_trace else None,
         "has_fan_out": fan_step is not None,
         "fan_out": fan_out_trace,
         "reduce": reduce_trace,
@@ -1186,6 +1476,8 @@ def run_dual_pipeline(
                 "success": direct_res["success"],
                 "answer": direct_res["answer"],
                 "deliberation": direct_res.get("deliberation", ""),
+                "has_seq": False,
+                "seq_trace": None,
                 "has_fan_out": False,
                 "fan_out": None,
                 "reduce": None,
@@ -1212,6 +1504,8 @@ def run_dual_pipeline(
             "success": False,
             "answer": f"[Execution Bypassed: Kernel verification failed after {stage_a_result.get('attempts', 0)} attempt(s). Reason: {err_msg}]",
             "deliberation": "",
+            "has_seq": False,
+            "seq_trace": None,
             "has_fan_out": False,
             "fan_out": None,
             "reduce": None,
@@ -1267,6 +1561,8 @@ def run_dual_pipeline(
         "stage_b_executor_llm": {
             "role": "Genuine Combinator Execution Runtime (psi)",
             "success": stage_b_result.get("success", False),
+            "has_seq": stage_b_result.get("has_seq", False),
+            "seq_trace": stage_b_result.get("seq_trace"),
             "has_fan_out": stage_b_result.get("has_fan_out", False),
             "fan_out": stage_b_result.get("fan_out"),
             "reduce": stage_b_result.get("reduce"),
@@ -1305,6 +1601,8 @@ def run_dual_pipeline(
             "tokens": two_stage_tokens,
             "attempts": stage_a_result["attempts"],
             "validation_history": stage_a_result["validation_history"],
+            "has_seq": stage_b_result.get("has_seq", False),
+            "seq_trace": stage_b_result.get("seq_trace"),
             "has_fan_out": stage_b_result.get("has_fan_out", False),
             "fan_out": stage_b_result.get("fan_out"),
             "reduce": stage_b_result.get("reduce"),

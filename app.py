@@ -197,6 +197,7 @@ with st.sidebar:
         "gemini-3.6-flash",
         "gemini-3.1-pro",
         "gemini-2.5-flash",
+        "gemma-4-31b-it",
         "Custom Model ID...",
     ]
     
@@ -204,7 +205,7 @@ with st.sidebar:
         "Select Model Identifier",
         options=available_models,
         index=0,
-        help="Frontier Gemini 3 and 2.5 families. You can also specify a custom ID.",
+        help="Frontier Gemini 3, 2.5, and Gemma 4 families. You can also specify a custom ID.",
     )
     
     if selected_model_choice == "Custom Model ID...":
@@ -444,6 +445,16 @@ with tab_play:
                         elif hasattr(contract, "givens"):
                             st.markdown(f"**Givens:** {contract.givens}")
                         st.markdown(f"**Identified Unknowns / Traps:** {contract.unknowns}")
+                        
+                    # Sequential Representation Morphisms (SEQ) Display
+                    if ts_res.get("has_seq") and ts_res.get("seq_trace"):
+                        seq_data = ts_res["seq_trace"]
+                        with st.expander(f"🔄 Inspect Representation Morphisms (SEQ Transformations — {len(seq_data)} step{'s' if len(seq_data) > 1 else ''})", expanded=False):
+                            st.caption("State transformations applied to the query representation prior to branching or execution ($Q \\xrightarrow{\\text{SEQ}} S_1$).")
+                            for s_idx, s_item in enumerate(seq_data):
+                                st.markdown(f"**Step {s_idx + 1}: Morphism `{s_item.get('action')}`**")
+                                st.caption(f"Latency: {s_item.get('latency', 0.0)}s | Tokens: {s_item.get('tokens', {}).get('total_tokens', 0)}")
+                                st.text_area(f"Transformed State {s_idx + 1}", value=s_item.get("transformed_state", ""), height=120, key=f"seq_state_{s_idx}")
                         
                     # Real Fan-Out & Branching Display
                     if ts_res.get("has_fan_out") and ts_res.get("fan_out"):
