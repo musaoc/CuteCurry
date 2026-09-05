@@ -111,12 +111,52 @@ def _call_with_retry(fn, max_retries: int = 4, initial_delay: float = 5.0, statu
                     sleep_time = delay
                     delay *= 2.0
                     
-                if status_callback:
-                    reason = "Gemini Free Tier Quota / 429 Rate Limit" if any(k in err_str for k in ["429", "resource_exhausted", "quota", "rate limit"]) else "Server Transient Fluctuation"
-                    status_callback(f"⏳ [{reason}]: Rate limit encountered; cooling down for {sleep_time:.1f}s before retry (Attempt {attempt+1}/{max_retries})...")
+                reason = "Gemini Free Tier Quota / 429 Rate Limit" if any(k in err_str for k in ["429", "resource_exhausted", "quota", "rate limit"]) else "Server Transient Fluctuation"
+                _safe_callback(status_callback, f"⏳ [{reason}]: Rate limit encountered; cooling down for {sleep_time:.1f}s before retry (Attempt {attempt+1}/{max_retries})...")
                 time.sleep(sleep_time)
             else:
                 raise e
+
+
+def normalize_model_name(model_name: str) -> str:
+    """
+    Normalizes user-supplied model identifiers to official Gemini / Gemma API endpoint names.
+    Handles common aliases like 'gemma 4 31b' or 'gemma-4-31b' -> 'gemma-4-31b-it'.
+    """
+    if not model_name:
+        return "gemma-4-31b-it"
+    cleaned = str(model_name).strip().strip("'\"")
+    if cleaned.startswith("models/"):
+        cleaned = cleaned[len("models/"):]
+    lower = cleaned.lower().replace(" ", "-").replace("_", "-")
+    if lower in ("gemma-4-31b", "gemma4-31b", "gemma-4-31", "gemma4", "gemma-4", "gemma-4-31b-it", "gemma4-31b-it"):
+        return "gemma-4-31b-it"
+    if lower in ("gemma-4-26b", "gemma-4-26b-a4b", "gemma4-26b", "gemma4-26b-a4b", "gemma-4-26b-a4b-it", "gemma4-26b-a4b-it"):
+        return "gemma-4-26b-a4b-it"
+    return cleaned
+
+
+def _safe_callback(callback: Optional[Callable[[str], None]], msg: str):
+    """Safely invokes a status callback, suppressing UI/thread context errors (e.g. Streamlit NoSessionContext)."""
+    if callback:
+        try:
+            callback(msg)
+        except Exception:
+            pass
+
+
+def _extract_json_payload(text: str) -> str:
+    """Extracts a valid JSON object string even if wrapped in markdown fences or preceded by conversational preamble."""
+    if not text:
+        return ""
+    text = text.strip()
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    match = re.search(r"(\{.*\})", text, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    return text
 
 
 def run_vanilla(
@@ -129,8 +169,9 @@ def run_vanilla(
     """
     Executes a single vanilla Gemini model call as a zero-shot baseline.
     """
-    if status_callback:
-        status_callback(f"⚡ [Vanilla Baseline] Querying zero-shot model '{model_name}'...")
+    model_name = normalize_model_name(model_name)
+    hint = " (dense reasoning, ~6-10s)" if "gemma" in model_name.lower() else ""
+    _safe_callback(status_callback, f"⚡ [Vanilla Baseline] Querying zero-shot model '{model_name}'{hint}...")
     client = _get_client(api_key)
     system_instruction = "Answer the user query accurately and directly."
     
@@ -154,12 +195,11 @@ def run_vanilla(
             for c in response.candidates:
                 if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
                     for p in c.content.parts:
-                        if hasattr(p, "text") and p.text:
+                        if not getattr(p, "thought", False) and hasattr(p, "text") and p.text:
                             parts.append(p.text)
             ans_text = "".join(parts)
             
-        if status_callback:
-            status_callback(f"⚡ [Vanilla Baseline] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
+        _safe_callback(status_callback, f"⚡ [Vanilla Baseline] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
         return {
             "success": True,
             "answer": ans_text if ans_text else "[Empty response from model]",
@@ -169,8 +209,7 @@ def run_vanilla(
         }
     except Exception as e:
         latency = round(time.perf_counter() - start_time, 3)
-        if status_callback:
-            status_callback(f"⚠️ [Vanilla Baseline] Error: {e}")
+        _safe_callback(status_callback, f"⚠️ [Vanilla Baseline] Error: {e}")
         return {
             "success": False,
             "answer": f"[API Error: {str(e)}]",
@@ -249,6 +288,7 @@ def compile_contract(
         response_schema=target_schema,
     )
     
+    model_name = normalize_model_name(model_name)
     start_time = time.perf_counter()
     response = _call_with_retry(lambda: client.models.generate_content(
         model=model_name,
@@ -262,11 +302,8 @@ def compile_contract(
     if hasattr(response, "parsed") and isinstance(response.parsed, (ReasoningContract, StaticContract)):
         contract = response.parsed
     elif response.text:
-        cleaned_text = response.text.strip()
-        if cleaned_text.startswith("```"):
-            cleaned_text = re.sub(r"^```(?:json)?\n", "", cleaned_text)
-            cleaned_text = re.sub(r"\n```$", "", cleaned_text)
-        contract = target_schema.model_validate_json(cleaned_text)
+        payload = _extract_json_payload(response.text)
+        contract = target_schema.model_validate_json(payload)
     else:
         raise ValueError("Model A returned empty response for contract compilation.")
         
@@ -412,9 +449,9 @@ def compile_and_validate_contract(
     total_tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
     
     for attempt in range(max_retries + 1):
-        if status_callback:
-            mode_desc = "Static Contract" if engine_mode == "static_two_stage" else "Typed Combinator Contract"
-            status_callback(f"📐 [Stage A - Compiler phi] Synthesizing {mode_desc} (Attempt {attempt+1}/{max_retries+1})...")
+        mode_desc = "Static Contract" if engine_mode == "static_two_stage" else "Typed Combinator Contract"
+        hint = " (~6-10s)" if "gemma" in model_name.lower() else ""
+        _safe_callback(status_callback, f"📐 [Stage A - Compiler phi] Synthesizing {mode_desc} (Attempt {attempt+1}/{max_retries+1}){hint}...")
         try:
             contract, meta = compile_contract(
                 query=query,
@@ -429,8 +466,7 @@ def compile_and_validate_contract(
             for k in total_tokens:
                 total_tokens[k] += meta["tokens"].get(k, 0)
                 
-            if status_callback:
-                status_callback("🛡️ [Deterministic Kernel] Validating algebraic typing and correctness invariants...")
+            _safe_callback(status_callback, "🛡️ [Deterministic Kernel] Validating algebraic typing and correctness invariants...")
             is_valid, reason = deterministic_kernel_validate(contract)
             history.append({
                 "attempt": attempt + 1,
@@ -443,9 +479,8 @@ def compile_and_validate_contract(
             })
             
             if is_valid:
-                if status_callback:
-                    step_info = f"{len(contract.program)} steps, " if (hasattr(contract, "program") and contract.program) else ""
-                    status_callback(f"✅ [Deterministic Kernel] Formally validated ({step_info}{len(contract.guards)} guards) in {meta['latency']}s")
+                step_info = f"{len(contract.program)} steps, " if (hasattr(contract, "program") and contract.program) else ""
+                _safe_callback(status_callback, f"✅ [Deterministic Kernel] Formally validated ({step_info}{len(contract.guards)} guards) in {meta['latency']}s")
                 return {
                     "success": True,
                     "contract": contract,
@@ -457,12 +492,10 @@ def compile_and_validate_contract(
                     "error": None,
                 }
             else:
-                if status_callback:
-                    status_callback(f"⚠️ [Deterministic Kernel] Attempt {attempt+1} Rejected: {reason}. Retrying with feedback...")
+                _safe_callback(status_callback, f"⚠️ [Deterministic Kernel] Attempt {attempt+1} Rejected: {reason}. Retrying with feedback...")
                 rejection_reason = reason
         except Exception as e:
-            if status_callback:
-                status_callback(f"⚠️ [Stage A - Compiler phi] Attempt {attempt+1} Exception: {e}")
+            _safe_callback(status_callback, f"⚠️ [Stage A - Compiler phi] Attempt {attempt+1} Exception: {e}")
             history.append({
                 "attempt": attempt + 1,
                 "contract": None,
@@ -474,8 +507,7 @@ def compile_and_validate_contract(
             })
             rejection_reason = str(e)
             
-    if status_callback:
-        status_callback(f"❌ [Stage A - Kernel] Compilation failed after {max_retries + 1} attempts: {rejection_reason}")
+    _safe_callback(status_callback, f"❌ [Stage A - Kernel] Compilation failed after {max_retries + 1} attempts: {rejection_reason}")
     return {
         "success": False,
         "contract": history[-1]["contract"] if history and history[-1].get("contract") else None,
@@ -543,6 +575,7 @@ def execute_seq_morphism(
         system_instruction=seq_system_prompt,
     )
     
+    model_name = normalize_model_name(model_name)
     start_time = time.perf_counter()
     try:
         response = _call_with_retry(lambda: client.models.generate_content(
@@ -559,7 +592,7 @@ def execute_seq_morphism(
             for c in response.candidates:
                 if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
                     for p in c.content.parts:
-                        if hasattr(p, "text") and p.text:
+                        if not getattr(p, "thought", False) and hasattr(p, "text") and p.text:
                             parts.append(p.text)
             ans_text = "".join(parts)
             
@@ -652,6 +685,7 @@ def execute_branch_worker(
         system_instruction=branch_system_prompt,
     )
     
+    model_name = normalize_model_name(model_name)
     start_time = time.perf_counter()
     try:
         response = _call_with_retry(lambda: client.models.generate_content(
@@ -668,7 +702,7 @@ def execute_branch_worker(
             for c in response.candidates:
                 if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
                     for p in c.content.parts:
-                        if hasattr(p, "text") and p.text:
+                        if not getattr(p, "thought", False) and hasattr(p, "text") and p.text:
                             parts.append(p.text)
             ans_text = "".join(parts)
             
@@ -834,6 +868,7 @@ def execute_reduce(
         system_instruction=reduce_system_prompt,
     )
     
+    model_name = normalize_model_name(model_name)
     start_time = time.perf_counter()
     try:
         response = _call_with_retry(lambda: client.models.generate_content(
@@ -850,12 +885,11 @@ def execute_reduce(
             for c in response.candidates:
                 if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
                     for p in c.content.parts:
-                        if hasattr(p, "text") and p.text:
+                        if not getattr(p, "thought", False) and hasattr(p, "text") and p.text:
                             parts.append(p.text)
             ans_text = "".join(parts)
             
-        if status_callback:
-            status_callback(f"✅ [Combinator Reduce] Synthesized adjudication in {latency}s")
+        _safe_callback(status_callback, f"✅ [Combinator Reduce] Synthesized adjudication in {latency}s")
             
         deliberation, clean_answer = _parse_deliberation_and_answer(ans_text)
         return {
@@ -869,8 +903,7 @@ def execute_reduce(
         }
     except Exception as e:
         latency = round(time.perf_counter() - start_time, 3)
-        if status_callback:
-            status_callback(f"❌ [Combinator Reduce] Failed in {latency}s: {e}")
+        _safe_callback(status_callback, f"❌ [Combinator Reduce] Failed in {latency}s: {e}")
         return {
             "success": False,
             "answer": f"[Reduce Error: {str(e)}]",
@@ -897,8 +930,8 @@ def execute_direct_contract(
     or when no FAN step is present. Supports re-entry feedback injection when guard violations occur.
     Augments the authoritative user query with the canonical scratchpad S if present.
     """
-    if status_callback:
-        status_callback("🚀 [Stage B - Direct Executor] Executing query against contract guidance (Model B / psi)...")
+    hint = " (~8-12s)" if "gemma" in model_name.lower() else ""
+    _safe_callback(status_callback, f"🚀 [Stage B - Direct Executor] Executing query against contract guidance (Model B / psi){hint}...")
     client = _get_client(api_key)
     
     render_fmt = getattr(contract, "render", None) or getattr(contract, "render_format", None)
@@ -969,6 +1002,7 @@ def execute_direct_contract(
         system_instruction=executor_system_prompt,
     )
     
+    model_name = normalize_model_name(model_name)
     start_time = time.perf_counter()
     try:
         response = _call_with_retry(lambda: client.models.generate_content(
@@ -985,12 +1019,11 @@ def execute_direct_contract(
             for c in response.candidates:
                 if hasattr(c, "content") and c.content and hasattr(c.content, "parts"):
                     for p in c.content.parts:
-                        if hasattr(p, "text") and p.text:
+                        if not getattr(p, "thought", False) and hasattr(p, "text") and p.text:
                             parts.append(p.text)
             ans_text = "".join(parts)
             
-        if status_callback:
-            status_callback(f"✅ [Stage B - Direct Executor] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
+        _safe_callback(status_callback, f"✅ [Stage B - Direct Executor] Completed in {latency}s ({tokens.get('total_tokens', 0)} tokens)")
             
         deliberation, clean_answer = _parse_deliberation_and_answer(ans_text)
         return {
@@ -1004,8 +1037,7 @@ def execute_direct_contract(
         }
     except Exception as e:
         latency = round(time.perf_counter() - start_time, 3)
-        if status_callback:
-            status_callback(f"❌ [Stage B - Direct Executor] Failed in {latency}s: {e}")
+        _safe_callback(status_callback, f"❌ [Stage B - Direct Executor] Failed in {latency}s: {e}")
         return {
             "success": False,
             "answer": f"[Execution Error: {str(e)}]",
@@ -1090,8 +1122,7 @@ def verify_against_guards(
     # 1. Deterministic zero-latency render format check
     is_compliant, render_fail_reason = check_render_compliance(candidate_answer, render_spec)
     if not is_compliant:
-        if status_callback:
-            status_callback(f"⚠️ [Verification Oracle] Deterministic format check failed: {render_fail_reason}")
+        _safe_callback(status_callback, f"⚠️ [Verification Oracle] Deterministic format check failed: {render_fail_reason}")
         report = VerificationReport(
             all_passed=False,
             results=[
@@ -1222,8 +1253,7 @@ def execute_combinator_machine(
     
     # 1. Execute Sequential Representation Morphisms (SEQ)
     for i, seq_step in enumerate(pre_fan_seq_steps):
-        if status_callback:
-            status_callback(f"🔄 [Combinator SEQ] Executing representation morphism {i+1}/{len(pre_fan_seq_steps)}: {seq_step.action[:70]}...")
+        _safe_callback(status_callback, f"🔄 [Combinator SEQ] Executing representation morphism {i+1}/{len(pre_fan_seq_steps)}: {seq_step.action[:70]}...")
         seq_res = execute_seq_morphism(
             query=current_state,
             seq_step=seq_step,
@@ -1239,8 +1269,7 @@ def execute_combinator_machine(
             total_tokens[k] += seq_res.get("tokens", {}).get(k, 0)
         if seq_res.get("success") and seq_res.get("transformed_state"):
             current_state = seq_res["transformed_state"]
-            if status_callback:
-                status_callback(f"✅ [Combinator SEQ] Morphism {i+1} completed in {seq_res['latency']}s")
+            _safe_callback(status_callback, f"✅ [Combinator SEQ] Morphism {i+1} completed in {seq_res['latency']}s")
 
     transformed_state = current_state if len(seq_trace) > 0 else None
     fan_out_trace = None
@@ -1257,11 +1286,10 @@ def execute_combinator_machine(
             # 2. Execute Real Fan-Out on transformed problem state
             if fan_out_trace is None or reentry_reason is not None:
                 branches_count = len(fan_step.branches or [])
-                if status_callback:
-                    if reentry_reason:
-                        status_callback(f"🌿 [Combinator Fan-Out] Re-evaluating {branches_count} parallel worker tasks with invariant repair feedback...")
-                    else:
-                        status_callback(f"🌿 [Combinator Fan-Out] Spawning {branches_count} parallel worker tasks...")
+                if reentry_reason:
+                    _safe_callback(status_callback, f"🌿 [Combinator Fan-Out] Re-evaluating {branches_count} parallel worker tasks with invariant repair feedback...")
+                else:
+                    _safe_callback(status_callback, f"🌿 [Combinator Fan-Out] Spawning {branches_count} parallel worker tasks...")
                 fan_out_res = execute_fan_out(
                     query=query,
                     fan_step=fan_step,
@@ -1277,12 +1305,10 @@ def execute_combinator_machine(
                 total_latency += fan_out_res["latency"]
                 for k in total_tokens:
                     total_tokens[k] += fan_out_res["tokens"].get(k, 0)
-                if status_callback:
-                    status_callback(f"🌿 [Combinator Fan-Out] All {branches_count} branch workers resolved in {fan_out_res['latency']}s")
+                _safe_callback(status_callback, f"🌿 [Combinator Fan-Out] All {branches_count} branch workers resolved in {fan_out_res['latency']}s")
                     
             # 3. Execute REDUCE Adjudication
-            if status_callback:
-                status_callback("🧩 [Combinator Reduce] Synthesizing joint adjudication across branch conclusions...")
+            _safe_callback(status_callback, "🧩 [Combinator Reduce] Synthesizing joint adjudication across branch conclusions...")
             reduce_res = execute_reduce(
                 query=query,
                 branches_data=fan_out_trace["branches"],
@@ -1343,8 +1369,7 @@ def execute_combinator_machine(
             derivation_trace = "\n\n".join(trace_parts)
             
         # 4. Runtime Guard Verification with complete derivation trace
-        if status_callback:
-            status_callback(f"🔍 [Verification Oracle] Evaluating candidate answer against {len(contract.guards)} formal guards...")
+        _safe_callback(status_callback, f"🔍 [Verification Oracle] Evaluating candidate answer against {len(contract.guards)} formal guards...")
         verify_res = verify_against_guards(
             query=query,
             candidate_answer=candidate_answer,
@@ -1367,19 +1392,17 @@ def execute_combinator_machine(
         })
         
         if verify_res["all_passed"] or fuel == 0:
-            if status_callback:
-                if verify_res["all_passed"]:
-                    status_callback("✅ [Verification Oracle] All formal guards satisfied!")
-                else:
-                    status_callback("⚠️ [Verification Oracle] Fuel exhausted. Proceeding with best candidate answer.")
+            if verify_res["all_passed"]:
+                _safe_callback(status_callback, "✅ [Verification Oracle] All formal guards satisfied!")
+            else:
+                _safe_callback(status_callback, "⚠️ [Verification Oracle] Fuel exhausted. Proceeding with best candidate answer.")
             break
             
         # Prepare re-entry feedback for next loop
         failed_guards_str = "\n".join([f"- {g}" for g in report.falsified_guards]) if report.falsified_guards else "One or more safety guards failed verification."
         failed_comp_str = f" [Failed Component: {report.failed_component}]" if getattr(report, "failed_component", None) else ""
         reentry_reason = f"Candidate solution violated the following guards{failed_comp_str}:\n{failed_guards_str}"
-        if status_callback:
-            status_callback(f"⚠️ [Verification Oracle] Invariant violation: {failed_guards_str[:80]}... Triggering bounded re-entry (Fuel remaining: {fuel-1})")
+        _safe_callback(status_callback, f"⚠️ [Verification Oracle] Invariant violation: {failed_guards_str[:80]}... Triggering bounded re-entry (Fuel remaining: {fuel-1})")
         fuel -= 1
         
     deliberation = last_exec_res.get("deliberation", "") if last_exec_res else ""
@@ -1441,7 +1464,9 @@ def run_dual_pipeline(
                      or "static_two_stage" (Classical 2-pass contract as single-turn assistant guidance).
         status_callback: Optional callback invoked with live step-by-step progress strings.
     """
-    # 1. Run Vanilla Baseline
+    model_name = normalize_model_name(model_name)
+    
+    # 1. Run Vanilla Baseline on main thread
     vanilla_result = run_vanilla(
         query=query,
         model_name=model_name,
@@ -1450,7 +1475,7 @@ def run_dual_pipeline(
         status_callback=status_callback,
     )
     
-    # 2. Stage A: Compile & Kernel-Validate Contract
+    # 2. Stage A: Compile & Kernel-Validate Contract on main thread
     stage_a_result = compile_and_validate_contract(
         query=query,
         model_name=model_name,

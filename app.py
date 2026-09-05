@@ -33,6 +33,7 @@ from pipeline import (
     compile_and_validate_contract,
     execute_contract,
     run_dual_pipeline,
+    normalize_model_name,
 )
 from benchmark_data import BENCHMARK_PROBLEMS, get_benchmark_by_id
 from benchmark_loader import (
@@ -188,16 +189,17 @@ with st.sidebar:
     # 2. Model Selection
     st.markdown("#### **Model Selection**")
     available_models = [
+        "gemma-4-31b-it",
+        "gemma-4-26b-a4b-it",
         "gemini-3.8-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-2.5-flash-lite",
-        "gemini-flash-latest",
         "gemini-3.7-flash",
         "gemini-3.6-flash",
-        "gemini-3.1-pro",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-2.5-flash",
-        "gemma-4-31b-it",
+        "gemini-2.5-flash-lite",
+        "gemini-flash-latest",
+        "gemini-3.1-pro",
         "Custom Model ID...",
     ]
     
@@ -205,13 +207,14 @@ with st.sidebar:
         "Select Model Identifier",
         options=available_models,
         index=0,
-        help="Frontier Gemini 3, 2.5, and Gemma 4 families. You can also specify a custom ID.",
+        help="Gemma 4 open models (31B Dense, 26B MoE) and Frontier Gemini 3/2.5 families. You can also specify a custom ID.",
     )
     
     if selected_model_choice == "Custom Model ID...":
-        model_name = st.text_input("Enter Custom Model ID", value="gemini-3.8-flash")
+        custom_input = st.text_input("Enter Custom Model ID", value="gemma-4-31b-it", help="E.g. gemma-4-31b-it, gemma-4-26b-a4b-it, etc.")
+        model_name = normalize_model_name(custom_input)
     else:
-        model_name = selected_model_choice
+        model_name = normalize_model_name(selected_model_choice)
         
     st.divider()
     
@@ -337,7 +340,10 @@ with tab_play:
             mode_lbl = "Full Combinator" if engine_mode == "full_combinator" else "Static Two-Stage"
             with st.status(f"🚀 Executing Dual Experiment ({mode_lbl})...", expanded=True) as status_box:
                 def live_playground_cb(msg: str):
-                    status_box.write(msg)
+                    try:
+                        status_box.write(msg)
+                    except Exception:
+                        pass
                 
                 dual_result = run_dual_pipeline(
                     query=user_query,
@@ -745,7 +751,10 @@ with tab_standard:
                     expanded=True,
                 ) as prob_status:
                     def live_batch_cb(msg: str):
-                        prob_status.write(msg)
+                        try:
+                            prob_status.write(msg)
+                        except Exception:
+                            pass
                     
                     dual_res = run_dual_pipeline(
                         query=prob["query"],
@@ -1084,7 +1093,10 @@ with tab_bench:
                     expanded=True,
                 ) as p_status:
                     def live_tab3_cb(msg: str):
-                        p_status.write(msg)
+                        try:
+                            p_status.write(msg)
+                        except Exception:
+                            pass
                         
                     dual_res = run_dual_pipeline(
                         query=problem["query"],
